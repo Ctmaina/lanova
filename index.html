@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lanova Pty Ltd – Car rental &amp; sales</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<nav><div class="wrap"><a class="logo" href="#top">Lanova Pty Ltd</a>
+<ul><li><a href="#top">Home</a></li><li><a href="#fleet">Cars</a></li><li><a href="#about">About</a></li><li><a href="#contact">Contact</a></li><li class="keep"><button class="theme" id="theme" type="button" aria-label="Switch to light theme">☀</button></li><li id="adminLink" hidden><a href="#admin">Admin</a></li><li><a class="call" href="tel:+61425298365">Call now</a></li></ul></div></nav>
+
+<header class="hero" id="top">
+  
+  <div class="wrap">
+    <p class="kicker">Car rental &amp; sales · Hampton Park</p>
+    <h1>Rent or buy your next car.</h1>
+    <p class="lead">Rent by the day with clear prices, or browse quality cars for sale. Choose what you need and we’ll take it from there.</p>
+    <div class="ctas"><a class="btn" href="#fleet" data-m="rent">Rent a car</a><a class="btn line" href="#fleet" data-m="sale">Buy a car</a></div>
+    <div class="hero-about"><p>Lanova Pty Ltd is a local car rental and sales company based in Hampton Park.</p><a href="#about">More about us</a></div>
+  </div>
+</header>
+
+<main>
+<section class="block" id="fleet"><div class="wrap">
+  <div class="head"><h2>Find your car</h2><p>Pick your dates, or browse cars for sale.</p></div>
+  <div class="tabs" role="group" aria-label="Rent or buy"><button class="chip tab" data-m="rent" aria-pressed="true">Rent a car</button><button class="chip tab" data-m="sale" aria-pressed="false">Buy a car</button></div>
+  <form class="search" id="search" onsubmit="return false">
+    <label class="rentonly pick">Pickup location <span class="cb"><input id="loc" type="text" role="combobox" aria-expanded="false" aria-controls="locList" aria-autocomplete="list" autocomplete="off" maxlength="200" placeholder="Search any city, suburb or address"><button type="button" class="chev" id="locBtn" aria-label="Use my current location" title="Use my current location"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></span><ul id="locList" class="sug" role="listbox" aria-label="Location suggestions" hidden></ul></label>
+    <label class="rentonly">Pickup date <input type="date" id="from"></label>
+    <label class="rentonly">Pickup time <select id="ptime"></select></label>
+    <label class="rentonly">Return date <input type="date" id="to"></label>
+    <label>Car type
+      <select id="type"><option value="All">All types</option><option>Economy</option><option>SUV</option><option>Van</option><option>Premium</option></select></label>
+  </form>
+  <div class="toolbar"><input id="q" type="search" placeholder="Search by name, e.g. RAV4" aria-label="Search vehicles"><select id="brand" aria-label="Brand"><option value="">All brands</option></select>
+    <div class="chips" id="chips" role="group" aria-label="Sort and filter">
+      <button class="chip" data-f="auto" aria-pressed="false">Automatic only</button>
+      <button class="chip" data-f="cheap" aria-pressed="false">Lowest price first</button>
+    </div></div>
+  <p id="summary" class="resultline" aria-live="polite"></p>
+  <div class="grid" id="grid"></div>
+    <div id="moreWrap" style="text-align:center;margin-top:22px"></div>
+</div></section>
+
+<section class="block alt" id="about"><div class="wrap two">
+  <div class="head"><h2>A local car rental and sales company you can rely on.</h2><p>We keep the process simple: honest prices, clean cars and clear communication, whether you rent for a day or buy for years.</p></div>
+</div></section>
+
+<section class="block alt" id="admin" hidden><div class="wrap">
+  <div class="head"><h2>Manage vehicles</h2><p>Only you see this section. Changes appear on the public list straight away.</p></div>
+  <button class="btn line" id="logout" type="button" style="margin:-10px 0 16px">Log out</button>
+  <div class="adm">
+    <label>Listing <select id="a_mode"><option value="rent">For rent</option><option value="sale">For sale</option></select></label>
+    <label>Vehicle name <input id="a_name" maxlength="60"></label>
+    <label>Type <select id="a_type"><option>Economy</option><option>SUV</option><option>Van</option><option>Premium</option></select></label>
+    <label>Seats <input id="a_seats" type="number" min="1" max="60" value="5"></label>
+    <label>Gearbox <select id="a_gear"><option>Automatic</option><option>Manual</option></select></label>
+    <label class="rentonly2">Bags <input id="a_bags" type="number" min="0" max="30" value="2"></label>
+    <label><span id="a_plabel">Price per day (KES)</span> <input id="a_price" type="number" min="0" step="100"></label>
+    <label class="saleonly">Year <input id="a_year" type="number" min="1980" max="2030"></label>
+    <label class="saleonly">Mileage (km) <input id="a_km" type="number" min="0" step="1000"></label>
+    <label class="saleonly">Fuel <select id="a_fuel"><option>Petrol</option><option>Diesel</option><option>Hybrid</option><option>Electric</option></select></label>
+    <label>Photo <input id="a_img" type="file" accept="image/*"></label>
+    <div class="wide"><button class="btn" id="a_save">Add vehicle</button><button class="btn line" id="a_clear">Clear form</button><span class="err" id="aerr" role="alert"></span></div>
+  </div>
+  <h3 class="sub">Your vehicles</h3><div id="alist"></div>
+  <h3 class="sub">Bookings and enquiries</h3><div id="blist"></div>
+</div></section>
+<section class="block"><div class="wrap">
+  <div class="head"><h2>How renting works</h2><p>From booking to return, we keep it straightforward. Buying a car? Tap View on any car for sale, then continue on WhatsApp.</p></div>
+  <div class="steps">
+    <div class="step"><h3>Pick your car</h3><p>Choose dates and a car type, then see the total price up front.</p></div>
+    <div class="step"><h3>Send your request on WhatsApp</h3><p>Tap Continue on WhatsApp and we’ll confirm availability and the next steps.</p></div>
+    <div class="step"><h3>Collect your car</h3><p>Bring your driving licence and ID. We hand over a clean, fuelled car.</p></div>
+    <div class="step"><h3>Drive and return</h3><p>Return it on the date you chose and you’re done.</p></div>
+  </div>
+</div></section>
+
+<section class="block alt" id="contact"><div class="wrap two">
+  <div>
+    <div class="head"><h2>Visit or call us</h2><p>Talk to the team about renting or buying.</p></div>
+    <div class="map"><div><strong>24 Central Road, Hampton Park</strong><br><br><a class="btn line" href="https://www.google.com/maps/search/?api=1&amp;query=24+Central+Road+Hampton+Park" target="_blank" rel="noopener">Open in Google Maps</a></div></div>
+    <div class="ctas" style="margin-top:0"><a class="btn" href="tel:+61425298365">Call <span data-ph>0425 298 365</span></a><a class="btn line" href="https://wa.me/61425298365?text=Hello%2C%20I%20have%20a%20question%20about%20renting%20or%20buying%20a%20car." target="_blank" rel="noopener">Chat on WhatsApp</a></div>
+  </div>
+  <div class="info">
+    <div><h3>Opening hours</h3><p>8:00am – 6:00pm</p></div>
+    <div><h3>Email</h3><p><a href="mailto:lanovaptyltd@gmail.com">lanovaptyltd@gmail.com</a></p></div>
+    <div><h3>Address</h3><p>24 Central Road, Hampton Park</p></div>
+  </div>
+</div></section>
+</main>
+
+<footer><div class="wrap"><span>© 2026 Lanova Pty Ltd.</span><span><span data-ph>0425 298 365</span> · lanovaptyltd@gmail.com</span></div></footer>
+
+<a class="wa" id="waFloat" href="https://wa.me/61425298365?text=Hello%2C%20I%20have%20a%20question%20about%20renting%20or%20buying%20a%20car." target="_blank" rel="noopener">WhatsApp us</a>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="car" viewBox="0 0 200 80"><path fill="currentColor" d="M14 56c0-8 3-13 10-15l22-4 20-18c3-3 7-5 12-5h42c6 0 10 2 14 6l16 16 22 4c6 1 10 5 10 12v4c0 3-2 5-5 5h-10a18 18 0 0 0-36 0H82a18 18 0 0 0-36 0H19c-3 0-5-2-5-5zm58-18h32V22H86c-3 0-5 1-7 3zm44 0h28l-10-12c-3-3-6-4-10-4h-8z"/><circle cx="64" cy="62" r="11" fill="currentColor"/><circle cx="150" cy="62" r="11" fill="currentColor"/><circle cx="64" cy="62" r="4" fill="var(--bg)"/><circle cx="150" cy="62" r="4" fill="var(--bg)"/></symbol>
+</svg>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

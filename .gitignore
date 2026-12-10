@@ -1,0 +1,22 @@
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+
+# Secrets: never commit these
+.env
+.env.*
+*.pem
+
+# Supabase CLI local files
+supabase/.temp/
+supabase/.branches/
+
+# Dependencies and build output (only if you add npm tools later)
+node_modules/
+dist/
+.cache/
+
+# Logs
+*.log

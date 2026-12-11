@@ -3,14 +3,14 @@
 // All backend calls go through api.js.
 // ============================================================
 const DEFAULTS=[
-{id:1,name:'Toyota Vitz',type:'Economy',seats:5,gear:'Automatic',bags:2,price:3500},
-{id:2,name:'Mazda Demio',type:'Economy',seats:5,gear:'Manual',bags:2,price:3200},
-{id:3,name:'Toyota Axio',type:'Economy',seats:5,gear:'Automatic',bags:3,price:4500},
-{id:4,name:'Toyota RAV4',type:'SUV',seats:5,gear:'Automatic',bags:4,price:9000},
-{id:5,name:'Subaru Forester',type:'SUV',seats:5,gear:'Automatic',bags:4,price:8500},
-{id:6,name:'Toyota Land Cruiser Prado',type:'SUV',seats:7,gear:'Automatic',bags:5,price:16000},
-{id:7,name:'Toyota Hiace',type:'Van',seats:14,gear:'Manual',bags:8,price:12000},
-{id:8,name:'Mercedes C-Class',type:'Premium',seats:5,gear:'Automatic',bags:3,price:18000}];
+{id:1,name:'Toyota Vitz',type:'Economy',seats:5,gear:'Automatic',price:3500},
+{id:2,name:'Mazda Demio',type:'Economy',seats:5,gear:'Manual',price:3200},
+{id:3,name:'Toyota Axio',type:'Economy',seats:5,gear:'Automatic',price:4500},
+{id:4,name:'Toyota RAV4',type:'SUV',seats:5,gear:'Automatic',price:9000},
+{id:5,name:'Subaru Forester',type:'SUV',seats:5,gear:'Automatic',price:8500},
+{id:6,name:'Toyota Land Cruiser Prado',type:'SUV',seats:7,gear:'Automatic',price:16000},
+{id:7,name:'Toyota Hiace',type:'Van',seats:14,gear:'Manual',price:12000},
+{id:8,name:'Mercedes C-Class',type:'Premium',seats:5,gear:'Automatic',price:18000}];
 let UID=null,CARS=DEFAULTS,DB=null,ADMIN=false,ALL=[],editId=null,editImg='',delArm=null;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=s=>document.querySelector(s);
@@ -49,7 +49,7 @@ function render(){
   $('#grid').innerHTML=list.length?list.map(c=>{
     const pic=c.img?`<img class="cimg" src="${c.img}" alt="${c.name}" loading="lazy" decoding="async">`:`<svg role="img" aria-label="${c.name}"><use href="#car"/></svg>`;
     const LOC=typeof CFG!=='undefined'?CFG.locale:'en-KE',T=a=>a.filter(Boolean).map(x=>`<span class="tag">${x}</span>`).join('');
-    const spec=sale?T([c.year,c.km?Number(c.km).toLocaleString(LOC)+' km':'',c.fuel||'Petrol',c.gear]):T([c.seats+' seats',c.bags+' bags',c.gear]);
+    const spec=sale?T([c.year,c.km?Number(c.km).toLocaleString(LOC)+' km':'',c.fuel||'Petrol',c.gear]):T([c.seats+' seats',c.gear]);
     const foot=sale?`<div><div class="price">${fmt(c.price)}</div><div class="total">${c.type} · ${c.seats} seats</div></div><button class="btn" data-v="${c.id}">View</button>`:`<div><div class="price">${fmt(c.price)} <small>/ day</small></div><div class="total">${TAKEN.has(c.id)?'Not available for these dates':(d?fmt(c.price*d)+' total':'Pick dates')}</div></div><button class="btn" data-v="${c.id}">View</button>`;
     return `<article class="car"><div class="pic">${pic}<span class="badge">${c.type}</span>${(!sale&&typeof TAKEN!=='undefined'&&TAKEN.has(c.id))?'<span class="badge taken">Booked for these dates</span>':''}</div><div class="body"><h3>${c.name}</h3><div class="tags">${spec}</div><div class="foot">${foot}</div></div></article>`}).join(''):'<div class="empty">No cars match these filters. Try another type or turn off a filter.</div>';
   $('#moreWrap').innerHTML=total>list.length?`<button class="btn line" id="more">Show more (${total-list.length} more)</button>`:'';
@@ -67,7 +67,7 @@ function openView(id){
   const c=CARS.find(x=>String(x.id)===id);if(!c)return;
   const sale=(c.mode||'rent')==='sale',d=days(),tk=typeof TAKEN!=='undefined'&&TAKEN.has(c.id),lc=typeof CFG!=='undefined'?CFG.locale:'en-KE';
   const pic=c.img?`<img src="${c.img}" alt="${c.name}" style="width:100%;max-height:220px;object-fit:cover;border-radius:10px">`:`<div class="pic" style="border-radius:10px"><svg role="img" aria-label="${c.name}"><use href="#car"/></svg></div>`;
-  const spec=sale?[c.year||'',c.km?Number(c.km).toLocaleString(lc)+' km':'',c.fuel||'Petrol',c.gear,c.type,c.seats+' seats'].filter(Boolean).join(' · '):`${c.type} · ${c.seats} seats · ${c.bags} bags · ${c.gear}`;
+  const spec=sale?[c.year||'',c.km?Number(c.km).toLocaleString(lc)+' km':'',c.fuel||'Petrol',c.gear,c.type,c.seats+' seats'].filter(Boolean).join(' · '):`${c.type} · ${c.seats} seats · ${c.gear}`;
   let rows,msg,ok=true,note='';const PH=typeof CFG!=='undefined'?CFG.phone:'+61425298365';
   if(sale){rows=`<div><span>Price</span><span>${fmt(c.price)}</span></div>`;msg=`Hi Lanova, I’m interested in the ${c.name}${c.year?' ('+c.year+')':''} listed for ${fmt(c.price)}. Is it still available?`}
   else{
@@ -123,13 +123,13 @@ function openBook(id){
   };
 }
 function norm(d){const x=d.data()||{};const T=['Economy','SUV','Van','Premium'];
-  return {id:d.id,name:String(x.name||'Vehicle').replace(/[<>&"']/g,'').slice(0,60),type:T.includes(x.type)?x.type:'Economy',seats:Math.max(1,+x.seats||5),bags:Math.max(0,+x.bags||0),gear:x.gear==='Manual'?'Manual':'Automatic',price:Math.max(0,+x.price||0),available:x.available!==false,mode:x.mode==='sale'?'sale':'rent',year:Math.max(0,+x.year||0),km:Math.max(0,+x.km||0),fuel:['Petrol','Diesel','Hybrid','Electric'].includes(x.fuel)?x.fuel:'Petrol',img:typeof x.img==='string'&&x.img.startsWith(SUPABASE_URL+'/storage/')?x.img:''}}
+  return {id:d.id,name:String(x.name||'Vehicle').replace(/[<>&"']/g,'').slice(0,60),type:T.includes(x.type)?x.type:'Economy',seats:Math.max(1,+x.seats||5),gear:x.gear==='Manual'?'Manual':'Automatic',price:Math.max(0,+x.price||0),available:x.available!==false,mode:x.mode==='sale'?'sale':'rent',year:Math.max(0,+x.year||0),km:Math.max(0,+x.km||0),fuel:['Petrol','Diesel','Hybrid','Electric'].includes(x.fuel)?x.fuel:'Petrol',img:typeof x.img==='string'&&x.img.startsWith(SUPABASE_URL+'/storage/')?x.img:''}}
 function adminRender(){
   if(!ADMIN)return;
   $('#alist').innerHTML=ALL.length?ALL.map(c=>`<div class="row ${c.available?'':'off'}"><span><b>${c.name}</b> <small>${c.mode==='sale'?'For sale':'For rent'} · ${c.type} · ${c.seats} seats · ${c.gear} · ${fmt(c.price)}${c.mode==='sale'?'':'/day'}${c.available?'':' · hidden'}</small></span><span><button class="btn line" data-a="tog" data-id="${esc(c.id)}">${c.available?'Hide':'Show'}</button> <button class="btn line" data-a="edit" data-id="${esc(c.id)}">Edit</button> <button class="btn line" data-a="del" data-id="${esc(c.id)}">${delArm===c.id?'Click again to delete':'Delete'}</button></span></div>`).join(''):'<p class="specs">No vehicles yet. Fill in the form above and choose Add vehicle.</p>';
 }
 function adminMode(){const s=$('#a_mode').value==='sale';document.querySelectorAll('.adm .saleonly').forEach(e=>e.hidden=!s);document.querySelectorAll('.adm .rentonly2').forEach(e=>e.hidden=s);$('#a_plabel').textContent=s?'Sale price ('+CFG.currency+')':'Price per day ('+CFG.currency+')'}
-function clearForm(){editId=null;editImg='';['a_name','a_price','a_year','a_km'].forEach(i=>$('#'+i).value='');$('#a_seats').value=5;$('#a_bags').value=2;$('#a_img').value='';$('#a_save').textContent='Add vehicle';$('#aerr').textContent='';$('#a_mode').value='rent';adminMode()}
+function clearForm(){editId=null;editImg='';['a_name','a_price','a_year','a_km'].forEach(i=>$('#'+i).value='');$('#a_seats').value=5;$('#a_img').value='';$('#a_save').textContent='Add vehicle';$('#aerr').textContent='';$('#a_mode').value='rent';adminMode()}
 let BK=[],bkArm=null;
 function bookRender(snap){BK=snap.docs.flatMap(d=>Object.values(d.data()||{})).filter(b=>b&&b.ref).sort((a,b)=>(b.at||0)-(a.at||0));bkDraw()}
 function bkRow(b,hist){
@@ -159,7 +159,7 @@ function initAdmin(){
     const b=e.target.closest('button[data-a]');if(!b)return;const id=b.dataset.id,c=ALL.find(x=>x.id===id);if(!c)return;
     try{
       if(b.dataset.a==='tog')await DB.doc('cars/'+id).update({available:!c.available});
-      else if(b.dataset.a==='edit'){editId=id;editImg=c.img;$('#a_mode').value=c.mode;$('#a_year').value=c.year||'';$('#a_km').value=c.km||'';$('#a_fuel').value=c.fuel;adminMode();$('#a_name').value=c.name;$('#a_type').value=c.type;$('#a_seats').value=c.seats;$('#a_gear').value=c.gear;$('#a_bags').value=c.bags;$('#a_price').value=c.price;$('#a_save').textContent='Save changes';$('#a_name').focus()}
+      else if(b.dataset.a==='edit'){editId=id;editImg=c.img;$('#a_mode').value=c.mode;$('#a_year').value=c.year||'';$('#a_km').value=c.km||'';$('#a_fuel').value=c.fuel;adminMode();$('#a_name').value=c.name;$('#a_type').value=c.type;$('#a_seats').value=c.seats;$('#a_gear').value=c.gear;$('#a_price').value=c.price;$('#a_save').textContent='Save changes';$('#a_name').focus()}
       else if(delArm===id){delArm=null;await DB.doc('cars/'+id).delete()}
       else{delArm=id;adminRender()}
     }catch(err){$('#aerr').textContent='That change did not save. Try again.'}
@@ -172,7 +172,7 @@ function initAdmin(){
     try{
       let img=editImg;const f=await shrink($('#a_img').files[0]);
       if(f){img=await api.uploadPhoto(f)}
-      const data={name,mode:$('#a_mode').value,year:+$('#a_year').value||0,km:+$('#a_km').value||0,fuel:$('#a_fuel').value,type:$('#a_type').value,seats:+$('#a_seats').value||5,gear:$('#a_gear').value,bags:+$('#a_bags').value||0,price,img,available:true};
+      const data={name,mode:$('#a_mode').value,year:+$('#a_year').value||0,km:+$('#a_km').value||0,fuel:$('#a_fuel').value,type:$('#a_type').value,seats:+$('#a_seats').value||5,gear:$('#a_gear').value,price,img,available:true};
       if(editId){const {available,...rest}=data;await DB.doc('cars/'+editId).update(rest)}else await DB.collection('cars').add(data);
       clearForm();
     }catch(err){$('#aerr').textContent='Could not save. Check the photo size (max 20 MB) and try again.'}

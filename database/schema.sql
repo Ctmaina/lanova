@@ -7,7 +7,6 @@ create table public.cars(
   name text not null check (char_length(name) between 2 and 60),
   type text not null default 'Economy' check (type in ('Economy','SUV','Van','Premium')),
   seats int not null default 5 check (seats between 1 and 60),
-  bags int not null default 0 check (bags between 0 and 30),
   gear text not null default 'Automatic' check (gear in ('Automatic','Manual')),
   price numeric not null check (price > 0),   -- per day for rent, full price for sale
   year int, km int, fuel text default 'Petrol',
@@ -91,12 +90,12 @@ create policy photos_owner_edit  on storage.objects for update to authenticated 
 create policy photos_owner_del   on storage.objects for delete to authenticated using (bucket_id = 'car-photos');
 
 -- Optional sample cars (delete or edit later from the Admin section)
-insert into public.cars (mode,name,type,seats,bags,gear,price,year,km,fuel) values
- ('rent','Toyota Yaris','Economy',5,2,'Automatic',55,null,null,'Petrol'),
- ('rent','Toyota RAV4','SUV',5,4,'Automatic',95,null,null,'Petrol'),
- ('rent','Toyota HiAce','Van',12,8,'Manual',140,null,null,'Diesel'),
- ('sale','Toyota Corolla','Economy',5,3,'Automatic',12500,2015,95000,'Petrol'),
- ('sale','Subaru Forester','SUV',5,4,'Automatic',19900,2016,78000,'Petrol');
+insert into public.cars (mode,name,type,seats,gear,price,year,km,fuel) values
+ ('rent','Toyota Yaris','Economy',5,'Automatic',55,null,null,'Petrol'),
+ ('rent','Toyota RAV4','SUV',5,'Automatic',95,null,null,'Petrol'),
+ ('rent','Toyota HiAce','Van',12,'Manual',140,null,null,'Diesel'),
+ ('sale','Toyota Corolla','Economy',5,'Automatic',12500,2015,95000,'Petrol'),
+ ('sale','Subaru Forester','SUV',5,'Automatic',19900,2016,78000,'Petrol');
 
 -- Date availability check used by the booking page
 create or replace function public.taken_cars(p_from date, p_to date) returns setof uuid

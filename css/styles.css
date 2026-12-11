@@ -156,3 +156,42 @@ nav ul{gap:8px}
 .js-rv .car.rv{transition:opacity .4s ease,transform .25s ease,box-shadow .25s ease,border-color .25s ease}
 .js-rv .car.rv.in:hover{transform:translateY(-4px)}
 @media(max-width:640px){.tabs{display:flex}.search{padding:16px}}
+/* ABOUT SECTION - IMPROVED TEXT VISIBILITY */
+
+#about .head {
+    background: color-mix(in srgb, var(--panel) 94%, transparent);
+    padding: 30px;
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+    max-width: 680px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+#about .head h2 {
+    color: var(--ink);
+    line-height: 1.2;
+    margin-bottom: 16px;
+}
+
+#about .head p {
+    color: var(--ink);
+    opacity: 0.9;
+    line-height: 1.75;
+    margin-top: 12px;
+}
+
+#about .head strong {
+    opacity: 1;
+}
+
+#about .head .ctas {
+    margin-top: 22px;
+}
+
+@media (max-width: 640px) {
+    #about .head {
+        padding: 22px;
+    }
+}

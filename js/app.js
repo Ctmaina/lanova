@@ -179,16 +179,50 @@ function initAdmin(){
     $('#a_save').disabled=false;
   };
 }
+// ---- Admin session limits ----
+// Logs the owner out after a period of inactivity and after a maximum session length (settings in config.js).
+// This protects a forgotten, logged-in device. Supabase's own session limits (Pro plan) enforce it on the server too.
+const adminLS={get:k=>{try{return +localStorage.getItem(k)||0}catch(e){return 0}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+async function endAdmin(msg){
+  try{await api.signOut()}catch(e){}
+  adminLS.del('lanovaAdminStart');adminLS.del('lanovaAdminLast');
+  try{sessionStorage.setItem('lanovaNotice',msg)}catch(e){}
+  location.reload();
+}
+function showNotice(){
+  let m='';try{m=sessionStorage.getItem('lanovaNotice')||'';sessionStorage.removeItem('lanovaNotice')}catch(e){}
+  if(!m)return;
+  const d=document.createElement('div');d.setAttribute('role','status');d.textContent=m;
+  d.style.cssText='position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:40;background:var(--panel);color:var(--ink);border:1px solid var(--accent);border-radius:10px;padding:12px 18px;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.3)';
+  document.body.appendChild(d);setTimeout(()=>d.remove(),9000);
+}
+function adminTimers(){
+  const idleMin=CFG.adminIdleMinutes||30,maxH=CFG.adminMaxHours||8,IDLE=idleMin*60000,MAX=maxH*3600000;
+  const now=Date.now();
+  if(!adminLS.get('lanovaAdminStart'))adminLS.set('lanovaAdminStart',now);
+  if(!adminLS.get('lanovaAdminLast'))adminLS.set('lanovaAdminLast',now);
+  const expired=()=>{const n=Date.now();return n-adminLS.get('lanovaAdminStart')>MAX?'Your admin session reached its '+maxH+'-hour limit. Please log in again.':n-adminLS.get('lanovaAdminLast')>IDLE?'You were logged out after '+idleMin+' minutes of inactivity.':''};
+  const check=()=>{const m=expired();if(m)endAdmin(m);return !!m};
+  if(check())return;
+  let t,lastBump=0;
+  const arm=()=>{clearTimeout(t);t=setTimeout(check,Math.min(IDLE,MAX)/4)};
+  const bump=()=>{const n=Date.now();if(n-lastBump<10000)return;lastBump=n;adminLS.set('lanovaAdminLast',n)};
+  ['click','keydown','touchstart','scroll','mousemove'].forEach(e=>addEventListener(e,bump,{passive:true}));
+  setInterval(check,30000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+}
+
 function openLogin(){
   $('#sheet').innerHTML=`<h2 id="mt">Owner login</h2><label>Email <input id="le" type="email" autocomplete="username"></label><label>Password <input id="lp" type="password" autocomplete="current-password"></label><p class="err" id="err" role="alert"></p><div class="actions"><button class="btn ghost" id="x">Cancel</button><button class="btn sun" id="ok">Log in</button></div>`;
   $('#modal').classList.add('open');$('#le').focus();$('#x').onclick=close;
-  $('#ok').onclick=async()=>{const {error}=await api.signIn($('#le').value.trim(),$('#lp').value);if(error)return $('#err').textContent='Wrong email or password.';location.reload()};
+  $('#ok').onclick=async()=>{const {error}=await api.signIn($('#le').value.trim(),$('#lp').value);if(error)return $('#err').textContent='Wrong email or password.';try{localStorage.setItem('lanovaAdminStart',Date.now());localStorage.setItem('lanovaAdminLast',Date.now())}catch(e){}location.reload()};
 }
-$('#logout').onclick=async()=>{await api.signOut();location.reload()};
+$('#logout').onclick=async()=>{await api.signOut();adminLS.del('lanovaAdminStart');adminLS.del('lanovaAdminLast');location.reload()};
 function checkOwnerHash(){if(location.hash!=='#'+(CFG.ownerHash||'owner'))return;history.replaceState(null,'',location.pathname+location.search);if(ADMIN)$('#admin').scrollIntoView();else openLogin()}
 window.addEventListener('hashchange',checkOwnerHash);
+showNotice();
 (async()=>{try{
-  ADMIN=!!(await api.getSession());UID='web';DB=sbDB;
+  ADMIN=!!(await api.getSession());if(ADMIN)adminTimers();UID='web';DB=sbDB;
   checkOwnerHash();
   CARS=[];render();
   DB.collection('cars').onSnapshot(sn=>{ALL=sn.docs.map(norm).sort((a,b)=>a.price-b.price);CARS=ALL.filter(c=>c.available);loadTaken();adminRender()},()=>{CARS=DEFAULTS;render()});

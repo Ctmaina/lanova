@@ -3,12 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Lanova Pty Ltd – Car rental &amp; sales</title>
+<title>Lanova Pty Ltd | Car Rental &amp; Sales in Hampton Park</title>
+<meta name="description" content="Rent or buy a car with Lanova Pty Ltd in Hampton Park. Browse vehicles, choose your dates and continue on WhatsApp or call 0425 298 365.">
+<meta name="theme-color" content="#0E1114">
+<link rel="icon" href="favicon.ico" sizes="48x48">
+<link rel="icon" href="images/favicon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<link rel="canonical" href="https://ctmaina.github.io/lanova/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lanova Pty Ltd">
+<meta property="og:title" content="Lanova Pty Ltd | Car Rental &amp; Sales in Hampton Park">
+<meta property="og:description" content="Rent or buy a car with Lanova Pty Ltd in Hampton Park. Browse vehicles, choose your dates and continue on WhatsApp or call 0425 298 365.">
+<meta property="og:url" content="https://ctmaina.github.io/lanova/">
+<meta property="og:image" content="https://ctmaina.github.io/lanova/images/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"AutoRental","name":"Lanova Pty Ltd","url":"https://ctmaina.github.io/lanova/","telephone":"+61425298365","email":"lanovaptyltd@gmail.com","image":"https://ctmaina.github.io/lanova/images/og.jpg","address":{"@type":"PostalAddress","streetAddress":"24 Central Road","addressLocality":"Hampton Park","addressCountry":"AU"}}
+</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@700&family=Bricolage+Grotesque:wght@500;700;800&family=Figtree:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-<nav><div class="wrap"><a class="logo" href="#top">Lanova Pty Ltd</a>
+<nav><div class="wrap"><a class="logo" href="#top" aria-label="Lanova Pty Ltd, back to top"><img src="images/logo.png" alt="Lanova Pty Ltd" height="38"></a>
 <ul><li><a href="#top">Home</a></li><li><a href="#fleet">Cars</a></li><li><a href="#about">About</a></li><li><a href="#contact">Contact</a></li><li class="keep"><button class="theme" id="theme" type="button" aria-label="Switch to light theme">☀</button></li><li id="adminLink" hidden><a href="#admin">Admin</a></li><li><a class="call" href="tel:+61425298365">Call now</a></li></ul></div></nav>
 
 <header class="hero" id="top">
@@ -44,24 +62,9 @@
     <div id="moreWrap" style="text-align:center;margin-top:22px"></div>
 </div></section>
 
-<section class="block alt" id="about">
-  <div class="wrap two">
-    <div class="head">
-      <h2>Your journey starts with the right car.</h2>
-
-      <p>At Lanova Pty Ltd, we make renting or buying a car simple, convenient and stress-free. Whether you need a reliable vehicle for a short trip, everyday travel or you're looking to own your next car, we're here to help you find the right fit.</p>
-
-      <p>We believe in straightforward pricing, quality vehicles and friendly service. From your first enquiry to getting behind the wheel, we're committed to making your experience smooth and hassle-free.</p>
-
-      <p><strong>Looking for a car? Let's get you moving.</strong></p>
-
-      <div class="ctas">
-        <a class="btn" href="#fleet">Explore Our Cars</a>
-        <a class="btn line" href="#contact">Get in Touch</a>
-      </div>
-    </div>
-  </div>
-</section>
+<section class="block alt" id="about"><div class="wrap two">
+  <div class="head"><h2>A local car rental and sales company you can rely on.</h2><p>We keep the process simple: honest prices, clean cars and clear communication, whether you rent for a day or buy for years.</p></div>
+</div></section>
 
 <section class="block alt" id="admin" hidden><div class="wrap">
   <div class="head"><h2>Manage vehicles</h2><p>Only you see this section. Changes appear on the public list straight away.</p></div>
@@ -72,11 +75,16 @@
     <label>Type <select id="a_type"><option>Economy</option><option>SUV</option><option>Van</option><option>Premium</option></select></label>
     <label>Seats <input id="a_seats" type="number" min="1" max="60" value="5"></label>
     <label>Gearbox <select id="a_gear"><option>Automatic</option><option>Manual</option></select></label>
+    <label class="rentonly2">Bags <input id="a_bags" type="number" min="0" max="30" value="2"></label>
     <label><span id="a_plabel">Price per day (KES)</span> <input id="a_price" type="number" min="0" step="100"></label>
     <label class="saleonly">Year <input id="a_year" type="number" min="1980" max="2030"></label>
     <label class="saleonly">Mileage (km) <input id="a_km" type="number" min="0" step="1000"></label>
     <label class="saleonly">Fuel <select id="a_fuel"><option>Petrol</option><option>Diesel</option><option>Hybrid</option><option>Electric</option></select></label>
-    <label>Photo <input id="a_img" type="file" accept="image/*"></label>
+    <div style="grid-column:1/-1">
+      <label>Photos <input id="a_img" type="file" accept="image/*" multiple></label>
+      <p class="specs" style="margin:6px 0 0">Add up to 10 photos from different angles: front, rear, sides, interior and boot. The first photo is the cover shown on the car card.</p>
+      <div id="a_thumbs" class="thumbs"></div>
+    </div>
     <div class="wide"><button class="btn" id="a_save">Add vehicle</button><button class="btn line" id="a_clear">Clear form</button><span class="err" id="aerr" role="alert"></span></div>
   </div>
   <h3 class="sub">Your vehicles</h3><div id="alist"></div>

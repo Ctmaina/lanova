@@ -156,42 +156,26 @@ nav ul{gap:8px}
 .js-rv .car.rv{transition:opacity .4s ease,transform .25s ease,box-shadow .25s ease,border-color .25s ease}
 .js-rv .car.rv.in:hover{transform:translateY(-4px)}
 @media(max-width:640px){.tabs{display:flex}.search{padding:16px}}
-/* ABOUT SECTION - IMPROVED TEXT VISIBILITY */
 
-#about .head {
-    background: color-mix(in srgb, var(--panel) 94%, transparent);
-    padding: 30px;
-    border-radius: 14px;
-    border: 1px solid var(--line);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
-    max-width: 680px;
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
-}
+.logo{display:flex;align-items:center;line-height:0}
+.logo img{display:block;height:38px;width:auto;filter:invert(1)}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]) .logo img{filter:none}}
+:root[data-theme="light"] .logo img{filter:none}
+@media(max-width:640px){.logo img{height:32px}}
 
-#about .head h2 {
-    color: var(--ink);
-    line-height: 1.2;
-    margin-bottom: 16px;
-}
-
-#about .head p {
-    color: var(--ink);
-    opacity: 0.9;
-    line-height: 1.75;
-    margin-top: 12px;
-}
-
-#about .head strong {
-    opacity: 1;
-}
-
-#about .head .ctas {
-    margin-top: 22px;
-}
-
-@media (max-width: 640px) {
-    #about .head {
-        padding: 22px;
-    }
-}
+.pcount{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.62);color:#fff;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px}
+.gal{position:relative;border-radius:10px;overflow:hidden;background:var(--bg)}
+.gimg{display:block;width:100%;height:240px;object-fit:cover}
+.gnav{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.gnav.prev{left:8px}.gnav.next{right:8px}
+.gcount{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.62);color:#fff;font-size:12px;padding:3px 9px;border-radius:99px}
+.gthumbs{display:flex;gap:6px;overflow-x:auto;margin-top:8px;padding-bottom:4px}
+.gthumbs button{flex:0 0 auto;border:2px solid transparent;border-radius:8px;padding:0;background:none;cursor:pointer;opacity:.7}
+.gthumbs button[aria-current="true"]{border-color:var(--accent);opacity:1}
+.gthumbs img{display:block;width:64px;height:46px;object-fit:cover;border-radius:6px}
+.thumbs{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+.th{width:104px}
+.th img{display:block;width:104px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.th.cover img{border:2px solid var(--accent)}
+.th .btn{padding:3px 8px;font-size:12px;margin-top:4px}
+.th small{color:var(--muted);font-size:12px}

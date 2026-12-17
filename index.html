@@ -26,10 +26,12 @@
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-<nav><div class="wrap"><a class="logo" href="#top" aria-label="Lanova Pty Ltd, back to top"><img src="images/logo.png" alt="Lanova Pty Ltd" height="38"></a>
-<ul><li><a href="#top">Home</a></li><li><a href="#fleet">Cars</a></li><li><a href="#about">About</a></li><li><a href="#contact">Contact</a></li><li class="keep"><button class="theme" id="theme" type="button" aria-label="Switch to light theme">☀</button></li><li id="adminLink" hidden><a href="#admin">Admin</a></li><li><a class="call" href="tel:+61425298365">Call now</a></li></ul></div></nav>
+<nav><div class="wrap"><a class="logo" href="#home">Lanova Pty Ltd</a>
+<ul id="navList"><li><a href="#home" data-nav="home">Home</a></li><li><a href="#cars" data-nav="cars">Cars</a></li><li><a href="#about" data-nav="about">About</a></li><li><a href="#contact" data-nav="contact">Contact</a></li><li class="keep"><button class="theme" id="theme" type="button" aria-label="Switch to light theme">☀</button></li><li id="adminLink" hidden><a href="#admin" data-nav="admin">Admin</a></li><li><a class="call" href="tel:+61425298365" aria-label="Call now"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.62 10.79c1.44 2.83 3.76 5.14 6.59 6.59l2.2-2.2c.27-.27.67-.36 1.02-.24 1.12.37 2.33.57 3.57.57.55 0 1 .45 1 1V20c0 .55-.45 1-1 1-9.39 0-17-7.61-17-17 0-.55.45-1 1-1h3.5c.55 0 1 .45 1 1 0 1.25.2 2.45.57 3.57.11.35.03.74-.25 1.02l-2.2 2.2z"/></svg><span>Call now</span></a></li></ul>
+<button class="menu" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mnav">☰</button></div>
+<div class="mnav" id="mnav" hidden><a href="#home" data-nav="home">Home</a><a href="#cars" data-nav="cars">Cars</a><a href="#about" data-nav="about">About</a><a href="#contact" data-nav="contact">Contact</a><a href="#admin" data-nav="admin" id="adminLinkM" hidden>Admin</a></div></nav>
 
-<header class="hero" id="top">
+<header class="hero" id="top" data-view="home">
   
   <div class="wrap">
     <p class="kicker">Car rental &amp; sales · Hampton Park</p>
@@ -41,7 +43,7 @@
 </header>
 
 <main>
-<section class="block" id="fleet"><div class="wrap">
+<section class="block" id="fleet" data-view="cars" hidden><div class="wrap">
   <div class="head"><h2>Find your car</h2><p>Pick your dates, or browse cars for sale.</p></div>
   <div class="tabs" role="group" aria-label="Rent or buy"><button class="chip tab" data-m="rent" aria-pressed="true">Rent a car</button><button class="chip tab" data-m="sale" aria-pressed="false">Buy a car</button></div>
   <form class="search" id="search" onsubmit="return false">
@@ -62,11 +64,11 @@
     <div id="moreWrap" style="text-align:center;margin-top:22px"></div>
 </div></section>
 
-<section class="block alt" id="about"><div class="wrap two">
+<section class="block alt" id="about" data-view="about" hidden><div class="wrap two">
   <div class="head"><h2>A local car rental and sales company you can rely on.</h2><p>We keep the process simple: honest prices, clean cars and clear communication, whether you rent for a day or buy for years.</p></div>
 </div></section>
 
-<section class="block alt" id="admin" hidden><div class="wrap">
+<section class="block alt" id="admin" data-view="admin" hidden><div class="wrap">
   <div class="head"><h2>Manage vehicles</h2><p>Only you see this section. Changes appear on the public list straight away.</p></div>
   <button class="btn line" id="logout" type="button" style="margin:-10px 0 16px">Log out</button>
   <div class="adm">
@@ -90,7 +92,7 @@
   <h3 class="sub">Your vehicles</h3><div id="alist"></div>
   <h3 class="sub">Bookings and enquiries</h3><div id="blist"></div>
 </div></section>
-<section class="block"><div class="wrap">
+<section class="block" data-view="home"><div class="wrap">
   <div class="head"><h2>How renting works</h2><p>From booking to return, we keep it straightforward. Buying a car? Tap View on any car for sale, then continue on WhatsApp.</p></div>
   <div class="steps">
     <div class="step"><h3>Pick your car</h3><p>Choose dates and a car type, then see the total price up front.</p></div>
@@ -100,7 +102,7 @@
   </div>
 </div></section>
 
-<section class="block alt" id="contact"><div class="wrap two">
+<section class="block alt" id="contact" data-view="contact" hidden><div class="wrap two">
   <div>
     <div class="head"><h2>Visit or call us</h2><p>Talk to the team about renting or buying.</p></div>
     <div class="map"><div><strong>24 Central Road, Hampton Park</strong><br><br><a class="btn line" href="https://www.google.com/maps/search/?api=1&amp;query=24+Central+Road+Hampton+Park" target="_blank" rel="noopener">Open in Google Maps</a></div></div>

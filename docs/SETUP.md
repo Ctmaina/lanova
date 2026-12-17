@@ -34,3 +34,9 @@ On the "Create a new project" screen, under Data access keep **Enable Data API**
 
 ## Supabase keys
 Supabase now shows a **Publishable key** (starts with `sb_publishable_`) under Project Settings > API Keys. Use that in `js/config.js` as `SUPABASE_KEY`. Never use the **Secret key** (`sb_secret_`). The page loads a recent supabase-js version so the new key format works.
+
+## Several photos per car
+Each car can have up to 10 photos (front, rear, sides, interior, boot). In Admin, choose several files at once, remove any photo, or pick "Make cover" to set the first one. Customers browse them in the vehicle window. Already ran `schema.sql`? Run `database/update-car-photos.sql` once in the Supabase SQL Editor before using this.
+
+## Keeping the free Supabase project awake
+Free Supabase projects are paused when they get too little activity over a week. `.github/workflows/keepalive.yml` makes three small read requests every 6 hours through GitHub Actions so that does not happen. Check the Actions tab on GitHub now and then to make sure it is still running green. Paid Supabase plans are never paused, so this file can be removed after upgrading.

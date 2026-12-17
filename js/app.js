@@ -159,7 +159,7 @@ function bkDraw(){
 }
 async function shrink(f){if(!f||!f.type||!f.type.startsWith('image/'))return f;try{const bmp=await createImageBitmap(f);const sc=Math.min(1,1200/bmp.width);const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));return b?new File([b],f.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):f}catch(e){return f}}
 function initAdmin(){
-  $('#adminLink').hidden=false;$('#admin').hidden=false;
+  $('#adminLink').hidden=false;$('#adminLinkM').hidden=false;route(false);
   DB.collection('bookings').onSnapshot(bookRender,()=>{});
   $('#blist').addEventListener('click',async e=>{
     const b=e.target.closest('button[data-b]');if(!b)return;const id=b.dataset.id,a=b.dataset.b;
@@ -236,7 +236,7 @@ function openLogin(){
   $('#ok').onclick=async()=>{const {error}=await api.signIn($('#le').value.trim(),$('#lp').value);if(error)return $('#err').textContent='Wrong email or password.';try{localStorage.setItem('lanovaAdminStart',Date.now());localStorage.setItem('lanovaAdminLast',Date.now())}catch(e){}location.reload()};
 }
 $('#logout').onclick=async()=>{await api.signOut();adminLS.del('lanovaAdminStart');adminLS.del('lanovaAdminLast');location.reload()};
-function checkOwnerHash(){if(location.hash!=='#'+(CFG.ownerHash||'owner'))return;history.replaceState(null,'',location.pathname+location.search);if(ADMIN)$('#admin').scrollIntoView();else openLogin()}
+function checkOwnerHash(){if(location.hash!=='#'+(CFG.ownerHash||'owner'))return;history.replaceState(null,'',location.pathname+location.search+(currentPage==='home'?'':'#'+currentPage));if(ADMIN)location.hash='#admin';else openLogin()}
 window.addEventListener('hashchange',checkOwnerHash);
 showNotice();
 (async()=>{try{
@@ -327,6 +327,30 @@ document.querySelectorAll('a[href^="https://wa.me/"]:not(.wlink)').forEach(a=>a.
   document.documentElement.classList.add('js-rv');
   window.revealScan();
 })();
+// ---- Pages ----
+// The site is one HTML file, but only one section ("page") is visible at a time.
+// The part of the address after the # decides which one: #cars, #about, #contact, #admin (nothing = home).
+const PAGE_TITLES={home:document.title,cars:'Cars | Lanova Pty Ltd',about:'About us | Lanova Pty Ltd',contact:'Contact | Lanova Pty Ltd',admin:'Admin | Lanova Pty Ltd'};
+const PAGE_ALIAS={'':'home',top:'home',home:'home',fleet:'cars',cars:'cars',about:'about',contact:'contact',admin:'admin'};
+let currentPage='home';
+const menuBtn=$('#menuBtn'),mnav=$('#mnav');
+function closeMenu(){mnav.hidden=true;menuBtn.setAttribute('aria-expanded','false')}
+function route(scrollTop){
+  const h=location.hash.replace('#','');
+  if(h!==(CFG.ownerHash||'owner'))currentPage=PAGE_ALIAS[h]||'home';   // the secret owner address keeps the current page
+  if(currentPage==='admin'&&!ADMIN)currentPage='home';                  // the admin page is only for the logged-in owner
+  document.querySelectorAll('[data-view]').forEach(el=>{el.hidden=currentPage==='home'?el.dataset.view==='admin':el.dataset.view!==currentPage});   // Home = the whole long page; other pages = just their own section
+  document.querySelectorAll('[data-nav]').forEach(l=>{if(l.dataset.nav===currentPage)l.setAttribute('aria-current','page');else l.removeAttribute('aria-current')});
+  document.title=PAGE_TITLES[currentPage];
+  closeMenu();
+  if(scrollTop)window.scrollTo({top:0,behavior:'instant'});
+  if(window.revealScan)window.revealScan();
+}
+menuBtn.addEventListener('click',()=>{const open=mnav.hidden;mnav.hidden=!open;menuBtn.setAttribute('aria-expanded',String(open))});
+document.addEventListener('click',e=>{if(!e.target.closest('nav'))closeMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+window.addEventListener('hashchange',()=>route(true));
+route(false);
 (function(){const root=document.documentElement,btn=document.getElementById('theme'),mq=matchMedia('(prefers-color-scheme: light)');
 let t=null;try{t=localStorage.getItem('theme')}catch(e){}
 const cur=()=>t||(mq.matches?'light':'dark');

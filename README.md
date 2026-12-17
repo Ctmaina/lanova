@@ -23,4 +23,4 @@ Upload the whole folder (not just `index.html`) to GitHub Pages, Cloudflare Page
 Go to your site address followed by `/#owner` (the word is set by `ownerHash` in `js/config.js`).
 
 ## Pages
-The site is one HTML file that behaves like several pages. Each section in `index.html` has a `data-view` name (home, cars, about, contact, admin), and `route()` in `js/app.js` decides what is visible. Home (no `#`) shows the whole long page. Any other address after the `#` (for example `index.html#about`) shows only that section.
+The site is one HTML file that behaves like several pages. Each section in `index.html` has a `data-view` name (home, cars, about, contact, admin), and `route()` in `js/app.js` shows only the one named in the address after the `#` (for example `index.html#about`).

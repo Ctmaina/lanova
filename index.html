@@ -6,9 +6,9 @@
 <title>Lanova Pty Ltd | Car Rental &amp; Sales in Hampton Park</title>
 <meta name="description" content="Rent or buy a car with Lanova Pty Ltd in Hampton Park. Browse vehicles, choose your dates and continue on WhatsApp or call 0425 298 365.">
 <meta name="theme-color" content="#0E1114">
-<link rel="icon" href="favicon.ico" sizes="48x48">
-<link rel="icon" href="images/favicon-192.png" type="image/png" sizes="192x192">
-<link rel="apple-touch-icon" href="images/apple-touch-icon.png">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="images/favicon.png" type="image/png" sizes="512x512">
+<link rel="apple-touch-icon" href="images/favicon.png">
 <link rel="canonical" href="https://ctmaina.github.io/lanova/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lanova Pty Ltd">
@@ -44,7 +44,14 @@
 
 <main>
 <section class="block" id="fleet" data-view="cars" hidden><div class="wrap">
-  <div class="head"><h2>Find your car</h2><p>Pick your dates, or browse cars for sale.</p></div>
+  <div class="cars-intro">
+    <div class="head"><p class="kicker">THE LANOVA COLLECTION</p><h2>Find the right car for your journey.</h2><p>Browse available vehicles, compare the essentials and choose the option that suits your plans.</p></div>
+    <div class="cars-points">
+      <div><span class="point-no">01</span><strong>Choose your drive</strong><small>Explore vehicles by type and availability.</small></div>
+      <div><span class="point-no">02</span><strong>Compare with ease</strong><small>Review pricing and key vehicle details.</small></div>
+      <div><span class="point-no">03</span><strong>Make an enquiry</strong><small>Send your request directly to our team.</small></div>
+    </div>
+  </div>
   <div class="tabs" role="group" aria-label="Rent or buy"><button class="chip tab" data-m="rent" aria-pressed="true">Rent a car</button><button class="chip tab" data-m="sale" aria-pressed="false">Buy a car</button></div>
   <form class="search" id="search" onsubmit="return false">
     <label class="rentonly pick">Pickup location <span class="cb"><input id="loc" type="text" role="combobox" aria-expanded="false" aria-controls="locList" aria-autocomplete="list" autocomplete="off" maxlength="200" placeholder="Search any city, suburb or address"><button type="button" class="chev" id="locBtn" aria-label="Use my current location" title="Use my current location"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></span><ul id="locList" class="sug" role="listbox" aria-label="Location suggestions" hidden></ul></label>
@@ -64,8 +71,18 @@
     <div id="moreWrap" style="text-align:center;margin-top:22px"></div>
 </div></section>
 
-<section class="block alt" id="about" data-view="about" hidden><div class="wrap two">
-  <div class="head"><h2>A local car rental and sales company you can rely on.</h2><p>We keep the process simple: honest prices, clean cars and clear communication, whether you rent for a day or buy for years.</p></div>
+<section class="block alt" id="about" data-view="about" hidden><div class="wrap">
+  <div class="about-copy">
+    <p class="kicker">ABOUT LANOVA</p>
+    <h2>A local car rental and sales company you can rely on.</h2>
+    <p>Lanova Pty Ltd is a local car rental and sales company based in Hampton Park. We keep the process simple: clear pricing, well-presented vehicles and straightforward communication, whether you are renting for a short trip or looking to buy.</p>
+    <div class="about-values">
+      <article><span>01</span><div><h3>Simple choices</h3><p>Find a vehicle that fits your plans without an unnecessarily complicated process.</p></div></article>
+      <article><span>02</span><div><h3>Clear communication</h3><p>Have your questions answered and understand the next steps before you commit.</p></div></article>
+      <article><span>03</span><div><h3>Here to help</h3><p>Our team is available to discuss your rental or vehicle enquiry.</p></div></article>
+    </div>
+    <a class="btn about-cta" href="#contact">Talk to our team</a>
+  </div>
 </div></section>
 
 <section class="block alt" id="admin" data-view="admin" hidden><div class="wrap">
@@ -102,7 +119,9 @@
   </div>
 </div></section>
 
-<section class="block alt" id="contact" data-view="contact" hidden><div class="wrap two">
+<section class="block alt" id="contact" data-view="contact" hidden><div class="wrap">
+  <div class="contact-intro"><p class="kicker">WE'RE EASY TO REACH</p><h2>Let's get you moving.</h2><p>Have a question about a vehicle, a booking or a purchase? Get in touch and our team will help with the next step.</p></div>
+  <div class="two contact-layout">
   <div>
     <div class="head"><h2>Visit or call us</h2><p>Talk to the team about renting or buying.</p></div>
     <div class="map"><div><strong>24 Central Road, Hampton Park</strong><br><br><a class="btn line" href="https://www.google.com/maps/search/?api=1&amp;query=24+Central+Road+Hampton+Park" target="_blank" rel="noopener">Open in Google Maps</a></div></div>
@@ -113,10 +132,12 @@
     <div><h3>Email</h3><p><a href="mailto:lanovaptyltd@gmail.com">lanovaptyltd@gmail.com</a></p></div>
     <div><h3>Address</h3><p>24 Central Road, Hampton Park</p></div>
   </div>
-</div></section>
+</div>
+  </div>
+</section>
 </main>
 
-<footer><div class="wrap"><span>© 2026 Lanova Pty Ltd.</span><span><span data-ph>0425 298 365</span> · lanovaptyltd@gmail.com</span></div></footer>
+<footer id="siteFooter"><div class="wrap"><span>© 2026 Lanova Pty Ltd.</span><span><span data-ph>0425 298 365</span> · lanovaptyltd@gmail.com</span></div></footer>
 
 <a class="wa" id="waFloat" href="https://wa.me/61425298365?text=Hello%2C%20I%20have%20a%20question%20about%20renting%20or%20buying%20a%20car." target="_blank" rel="noopener">WhatsApp us</a>
 <div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">

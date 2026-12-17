@@ -49,7 +49,7 @@ function render(){
   $('#grid').innerHTML=list.length?list.map(c=>{
     const pic=c.img?`<img class="cimg" src="${c.img}" alt="${c.name}" loading="lazy" decoding="async">`:`<svg role="img" aria-label="${c.name}"><use href="#car"/></svg>`;
     const LOC=typeof CFG!=='undefined'?CFG.locale:'en-KE',T=a=>a.filter(Boolean).map(x=>`<span class="tag">${x}</span>`).join('');
-    const spec=sale?T([c.year,c.km?Number(c.km).toLocaleString(LOC)+' km':'',c.fuel||'Petrol',c.gear]):T([c.seats+' seats',c.bags+' bags',c.gear]);
+    const spec=sale?T([c.year,c.km?Number(c.km).toLocaleString(LOC)+' km':'',c.fuel||'Petrol',c.gear]):T([c.seats+' seats',c.gear]);
     const foot=sale?`<div><div class="price">${fmt(c.price)}</div><div class="total">${c.type} · ${c.seats} seats</div></div><button class="btn" data-v="${c.id}">View</button>`:`<div><div class="price">${fmt(c.price)} <small>/ day</small></div><div class="total">${TAKEN.has(c.id)?'Not available for these dates':(d?fmt(c.price*d)+' total':'Pick dates')}</div></div><button class="btn" data-v="${c.id}">View</button>`;
     return `<article class="car"><div class="pic">${pic}<span class="badge">${c.type}</span>${c.images&&c.images.length>1?'<span class="pcount">'+c.images.length+' photos</span>':''}${(!sale&&typeof TAKEN!=='undefined'&&TAKEN.has(c.id))?'<span class="badge taken">Booked for these dates</span>':''}</div><div class="body"><h3>${c.name}</h3><div class="tags">${spec}</div><div class="foot">${foot}</div></div></article>`}).join(''):'<div class="empty">No cars match these filters. Try another type or turn off a filter.</div>';
   $('#moreWrap').innerHTML=total>list.length?`<button class="btn line" id="more">Show more (${total-list.length} more)</button>`:'';
@@ -68,7 +68,7 @@ function openView(id){
   const sale=(c.mode||'rent')==='sale',d=days(),tk=typeof TAKEN!=='undefined'&&TAKEN.has(c.id),lc=typeof CFG!=='undefined'?CFG.locale:'en-KE';
   const imgs=(c.images&&c.images.length)?c.images:(c.img?[c.img]:[]);
   const pic=imgs.length?`<div class="gal"><img class="gimg" id="gimg" src="${imgs[0]}" alt="${c.name}, photo 1 of ${imgs.length}">${imgs.length>1?`<button type="button" class="gnav prev" aria-label="Previous photo">‹</button><button type="button" class="gnav next" aria-label="Next photo">›</button><span class="gcount" id="gcount">1 / ${imgs.length}</span>`:''}</div>${imgs.length>1?`<div class="gthumbs">${imgs.map((u,i)=>`<button type="button" data-g="${i}" aria-label="Show photo ${i+1}"${i?'':' aria-current="true"'}><img src="${u}" alt="" loading="lazy"></button>`).join('')}</div>`:''}`:`<div class="pic" style="border-radius:10px"><svg role="img" aria-label="${c.name}"><use href="#car"/></svg></div>`;
-  const spec=sale?[c.year||'',c.km?Number(c.km).toLocaleString(lc)+' km':'',c.fuel||'Petrol',c.gear,c.type,c.seats+' seats'].filter(Boolean).join(' · '):`${c.type} · ${c.seats} seats · ${c.bags} bags · ${c.gear}`;
+  const spec=sale?[c.year||'',c.km?Number(c.km).toLocaleString(lc)+' km':'',c.fuel||'Petrol',c.gear,c.type,c.seats+' seats'].filter(Boolean).join(' · '):`${c.type} · ${c.seats} seats · ${c.gear}`;
   let rows,msg,ok=true,note='';const PH=typeof CFG!=='undefined'?CFG.phone:'+61425298365';
   if(sale){rows=`<div><span>Price</span><span>${fmt(c.price)}</span></div>`;msg=`Hi Lanova, I’m interested in the ${c.name}${c.year?' ('+c.year+')':''} listed for ${fmt(c.price)}. Is it still available?`}
   else{
@@ -143,8 +143,15 @@ function adminRender(){
   $('#alist').innerHTML=ALL.length?ALL.map(c=>`<div class="row ${c.available?'':'off'}"><span><b>${c.name}</b> <small>${c.mode==='sale'?'For sale':'For rent'} · ${c.type} · ${c.seats} seats · ${c.gear} · ${fmt(c.price)}${c.mode==='sale'?'':'/day'}${c.available?'':' · hidden'}</small></span><span><button class="btn line" data-a="tog" data-id="${esc(c.id)}">${c.available?'Hide':'Show'}</button> <button class="btn line" data-a="edit" data-id="${esc(c.id)}">Edit</button> <button class="btn line" data-a="del" data-id="${esc(c.id)}">${delArm===c.id?'Click again to delete':'Delete'}</button></span></div>`).join(''):'<p class="specs">No vehicles yet. Fill in the form above and choose Add vehicle.</p>';
 }
 function adminMode(){const s=$('#a_mode').value==='sale';document.querySelectorAll('.adm .saleonly').forEach(e=>e.hidden=!s);document.querySelectorAll('.adm .rentonly2').forEach(e=>e.hidden=s);$('#a_plabel').textContent=s?'Sale price ('+CFG.currency+')':'Price per day ('+CFG.currency+')'}
-function thumbsDraw(){$('#a_thumbs').innerHTML=editImgs.map((u,i)=>`<div class="th${i?'':' cover'}"><img src="${esc(u)}" alt="Photo ${i+1}"><div>${i?`<button type="button" class="btn line" data-t="cover" data-i="${i}">Make cover</button> `:'<small>Cover</small> '}<button type="button" class="btn line" data-t="del" data-i="${i}">Remove</button></div></div>`).join('')}
-function clearForm(){editId=null;editImg='';editImgs=[];thumbsDraw();['a_name','a_price','a_year','a_km'].forEach(i=>$('#'+i).value='');$('#a_seats').value=5;$('#a_bags').value=2;$('#a_img').value='';$('#a_save').textContent='Add vehicle';$('#aerr').textContent='';$('#a_mode').value='rent';adminMode()}
+let photoPreviewUrls=[];
+function thumbsDraw(){
+  photoPreviewUrls.forEach(u=>URL.revokeObjectURL(u));photoPreviewUrls=[];
+  const files=[...($('#a_img')?.files||[])];
+  const saved=editImgs.map((u,i)=>`<div class="th${i?'':' cover'}"><img src="${esc(u)}" alt="Saved photo ${i+1}"><div>${i?`<button type="button" class="btn line" data-t="cover" data-i="${i}">Make cover</button> `:'<small>Cover</small> '}<button type="button" class="btn line" data-t="del" data-i="${i}">Remove</button></div></div>`).join('');
+  const pending=files.map((f,i)=>{const url=URL.createObjectURL(f);photoPreviewUrls.push(url);return `<div class="th"><img src="${url}" alt="Selected photo ${i+1}"><div><small>New photo ${i+1}</small> <button type="button" class="btn line" data-t="file-del" data-i="${i}">Remove</button></div></div>`}).join('');
+  $('#a_thumbs').innerHTML=saved+pending+`<p class="specs" style="width:100%;margin:0">${editImgs.length+files.length} of 10 photos selected${editImgs.length+files.length?' · First photo is the cover':''}</p>`;
+}
+function clearForm(){editId=null;editImg='';editImgs=[];$('#a_img').value='';thumbsDraw();['a_name','a_price','a_year','a_km'].forEach(i=>$('#'+i).value='');$('#a_seats').value=5;$('#a_bags').value=2;$('#a_save').textContent='Add vehicle';$('#aerr').textContent='';$('#a_mode').value='rent';adminMode()}
 let BK=[],bkArm=null;
 function bookRender(snap){BK=snap.docs.flatMap(d=>Object.values(d.data()||{})).filter(b=>b&&b.ref).sort((a,b)=>(b.at||0)-(a.at||0));bkDraw()}
 function bkRow(b,hist){
@@ -169,7 +176,8 @@ function initAdmin(){
       else if(a==='clear'){if(bkArm==='all'){bkArm=null;for(const x of BK.filter(x=>x.status!=='confirmed'))await DB.doc('bookings/'+x.id).delete()}else{bkArm='all';bkDraw()}}
     }catch(err){$('#aerr').textContent='That change did not save. Try again.'}
   });
-  $('#a_thumbs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;const i=+b.dataset.i;if(b.dataset.t==='del')editImgs.splice(i,1);else{const [u]=editImgs.splice(i,1);editImgs.unshift(u)}thumbsDraw()});
+  $('#a_img').addEventListener('change',()=>{const files=[...$('#a_img').files];if(editImgs.length+files.length>10){$('#aerr').textContent='You can add up to 10 photos per vehicle.';$('#a_img').value=''}else $('#aerr').textContent='';thumbsDraw()});
+  $('#a_thumbs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;const i=+b.dataset.i;if(b.dataset.t==='del')editImgs.splice(i,1);else if(b.dataset.t==='cover'){const [u]=editImgs.splice(i,1);editImgs.unshift(u)}else if(b.dataset.t==='file-del'){const dt=new DataTransfer(),files=[...$('#a_img').files];files.forEach((f,k)=>{if(k!==i)dt.items.add(f)});$('#a_img').files=dt.files}thumbsDraw()});
   $('#a_clear').onclick=clearForm;$('#a_mode').onchange=adminMode;adminMode();
   $('#alist').addEventListener('click',async e=>{
     const b=e.target.closest('button[data-a]');if(!b)return;const id=b.dataset.id,c=ALL.find(x=>x.id===id);if(!c)return;
@@ -339,7 +347,17 @@ function route(scrollTop){
   const h=location.hash.replace('#','');
   if(h!==(CFG.ownerHash||'owner'))currentPage=PAGE_ALIAS[h]||'home';   // the secret owner address keeps the current page
   if(currentPage==='admin'&&!ADMIN)currentPage='home';                  // the admin page is only for the logged-in owner
-  document.querySelectorAll('[data-view]').forEach(el=>{el.hidden=currentPage==='home'?el.dataset.view==='admin':el.dataset.view!==currentPage});   // Home = the whole long page; other pages = just their own section
+  // Home is the complete landing page: hero, fleet, about and contact all
+  // remain in the document so visitors can scroll through the whole website.
+  // The other navigation items open focused, section-only views.
+  document.querySelectorAll('[data-view]').forEach(el=>{
+    const isPublicSection=['home','cars','about','contact'].includes(el.dataset.view);
+    el.hidden=currentPage==='home'
+      ? !isPublicSection
+      : el.dataset.view!==currentPage;
+  });
+  const footer=document.getElementById('siteFooter');
+  if(footer)footer.hidden=currentPage!=='home';
   document.querySelectorAll('[data-nav]').forEach(l=>{if(l.dataset.nav===currentPage)l.setAttribute('aria-current','page');else l.removeAttribute('aria-current')});
   document.title=PAGE_TITLES[currentPage];
   closeMenu();

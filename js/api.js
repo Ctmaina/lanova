@@ -21,9 +21,76 @@ const api={
   // ids of cars already booked between two dates (no customer details are returned)
   takenCars:async(from,to)=>{const {data}=await sb.rpc('taken_cars',{p_from:from,p_to:to});return data||[]},
   // uploads a car photo and returns its public web address
-  uploadPhoto:async f=>{const path=Date.now()+'-'+f.name.replace(/[^\w.-]/g,'_');const {error}=await sb.storage.from('car-photos').upload(path,f,{contentType:f.type,upsert:false});if(error)throw error;return sb.storage.from('car-photos').getPublicUrl(path).data.publicUrl},
-  uploadLicence:async(f,ref)=>{const ext=(f.name.split('.').pop()||'bin').replace(/[^a-z0-9]/gi,'');const path=ref+'/'+crypto.randomUUID()+'.'+ext;const {error}=await sb.storage.from('licence-documents').upload(path,f,{contentType:f.type,upsert:false});if(error)throw error;return path},
-  licenceUrl:async(path)=>{const {data,error}=await sb.storage.from('licence-documents').createSignedUrl(path,120);if(error)throw error;return data.signedUrl},
+ 
+  uploadPhoto: async f => {
+    if (!f || !f.size) {
+      throw new Error("Please select a valid photo.");
+    }
+
+    // Maximum upload size: 20 MB
+    if (f.size > 20 * 1024 * 1024) {
+      throw new Error("Photo exceeds the 20 MB maximum upload limit.");
+    }
+
+    const allowedTypes = [
+      "image/jpeg",
+      "image/png",
+      "image/webp"
+    ];
+
+    if (!allowedTypes.includes(f.type)) {
+      throw new Error("Please upload a JPEG, PNG or WebP image.");
+    }
+
+    const extension = {
+      "image/jpeg": "jpg",
+      "image/png": "png",
+      "image/webp": "webp"
+    }[f.type];
+
+    const path = `${crypto.randomUUID()}.${extension}`;
+
+    const { error } = await sb.storage
+      .from("car-photos")
+      .upload(path, f, {
+        contentType: f.type,
+        cacheControl: "31536000",
+        upsert: false
+      });
+
+    if (error) {
+      throw new Error("Photo upload failed: " + error.message);
+    }
+
+    const { data } = sb.storage
+      .from("car-photos")
+      .getPublicUrl(path);
+
+    if (!data || !data.publicUrl) {
+      throw new Error("Photo uploaded, but its URL could not be retrieved.");
+    }
+
+    return data.publicUrl;
+  },
+
+  uploadLicence: async (f, ref) => {
+    const ext = (f.name.split('.').pop() || 'bin').replace(/[^a-z0-9]/gi, '');
+    const path = ref + '/' + crypto.randomUUID() + '.' + ext;
+    const { error } = await sb.storage.from('licence-documents').upload(path, f, {
+      contentType: f.type,
+      upsert: false
+    });
+    if (error) throw error;
+    return path;
+  },
+
+  licenceUrl: async (path) => {
+    const { data, error } = await sb.storage.from('licence-documents').createSignedUrl(path, 120);
+    if (error) throw error;
+    return data.signedUrl;
+  },
+
   saveBooking,
-  db:sbDB
+  db: sbDB
 };
+

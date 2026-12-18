@@ -16,10 +16,12 @@ const api={
   getSession:async()=>(await sb.auth.getSession()).data.session,
   signIn:(email,password)=>sb.auth.signInWithPassword({email,password}),
   signOut:()=>sb.auth.signOut(),
+  resetPassword:(email)=>sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}),
+  updatePassword:(password)=>sb.auth.updateUser({password}),
   // ids of cars already booked between two dates (no customer details are returned)
   takenCars:async(from,to)=>{const {data}=await sb.rpc('taken_cars',{p_from:from,p_to:to});return data||[]},
   // uploads a car photo and returns its public web address
-  uploadPhoto:async f=>{const path=Date.now()+'-'+f.name.replace(/[^\w.-]/g,'_');const {error}=await sb.storage.from('car-photos').upload(path,f);if(error)throw error;return sb.storage.from('car-photos').getPublicUrl(path).data.publicUrl},
+  uploadPhoto:async f=>{const path=Date.now()+'-'+f.name.replace(/[^\w.-]/g,'_');const {error}=await sb.storage.from('car-photos').upload(path,f,{contentType:f.type,upsert:false});if(error)throw error;return sb.storage.from('car-photos').getPublicUrl(path).data.publicUrl},
   uploadLicence:async(f,ref)=>{const ext=(f.name.split('.').pop()||'bin').replace(/[^a-z0-9]/gi,'');const path=ref+'/'+crypto.randomUUID()+'.'+ext;const {error}=await sb.storage.from('licence-documents').upload(path,f,{contentType:f.type,upsert:false});if(error)throw error;return path},
   licenceUrl:async(path)=>{const {data,error}=await sb.storage.from('licence-documents').createSignedUrl(path,120);if(error)throw error;return data.signedUrl},
   saveBooking,

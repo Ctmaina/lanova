@@ -54,7 +54,6 @@
   </div>
   <div class="tabs" role="group" aria-label="Rent or buy"><button class="chip tab" data-m="rent" aria-pressed="true">Rent a car</button><button class="chip tab" data-m="sale" aria-pressed="false">Buy a car</button></div>
   <form class="search" id="search" onsubmit="return false">
-    <label class="rentonly pick">Pickup location <span class="cb"><input id="loc" type="text" role="combobox" aria-expanded="false" aria-controls="locList" aria-autocomplete="list" autocomplete="off" maxlength="200" placeholder="Search any city, suburb or address"><button type="button" class="chev" id="locBtn" aria-label="Use my current location" title="Use my current location"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button></span><ul id="locList" class="sug" role="listbox" aria-label="Location suggestions" hidden></ul></label>
     <label class="rentonly">Pickup date <input type="date" id="from"></label>
     <label class="rentonly">Pickup time <select id="ptime"></select></label>
     <label class="rentonly">Return date <input type="date" id="to"></label>
@@ -94,7 +93,6 @@
     <label>Type <select id="a_type"><option>Economy</option><option>SUV</option><option>Van</option><option>Premium</option></select></label>
     <label>Seats <input id="a_seats" type="number" min="1" max="60" value="5"></label>
     <label>Gearbox <select id="a_gear"><option>Automatic</option><option>Manual</option></select></label>
-    <label class="rentonly2">Bags <input id="a_bags" type="number" min="0" max="30" value="2"></label>
     <label><span id="a_plabel">Price per day (KES)</span> <input id="a_price" type="number" min="0" step="100"></label>
     <label class="saleonly">Year <input id="a_year" type="number" min="1980" max="2030"></label>
     <label class="saleonly">Mileage (km) <input id="a_km" type="number" min="0" step="1000"></label>

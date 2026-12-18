@@ -72,11 +72,10 @@ function openView(id){
   let rows,msg,ok=true,note='';const PH=typeof CFG!=='undefined'?CFG.phone:'+61425298365';
   if(sale){rows=`<div><span>Price</span><span>${fmt(c.price)}</span></div>`;msg=`Hi Lanova, I’m interested in the ${c.name}${c.year?' ('+c.year+')':''} listed for ${fmt(c.price)}. Is it still available?`}
   else{
-    const pl=$('#loc').value.trim().slice(0,200);
     if(!d){ok=false;note='Choose valid pickup and return dates in the search first.'}
     else if(tk){ok=false;note='This vehicle is not available for those dates. Try other dates.'}
-    rows=`<div><span>${fmt(c.price)} per day</span><span>${d?d+' day'+(d>1?'s':''):'—'}</span></div>`+(d?`<div><span>Pickup</span><span>${esc(pl||'To be confirmed')}, ${$('#from').value} at ${lab($('#ptime').value)}</span></div><div><span>Return</span><span>${$('#to').value}</span></div><div class="t"><span>Estimated total</span><span>${fmt(c.price*d)}</span></div>`:'');
-    msg=`Hi Lanova, I’d like to book the ${c.name} from ${$('#from').value} at ${lab($('#ptime').value)} to ${$('#to').value} (${d} day${d>1?'s':''}, ${fmt(c.price*d)}). Pickup location: ${pl||'to be confirmed'}.`;
+    rows=`<div><span>${fmt(c.price)} per day</span><span>${d?d+' day'+(d>1?'s':''):'—'}</span></div>`+(d?`<div><span>Pickup time</span><span>${$('#from').value} at ${lab($('#ptime').value)}</span></div><div><span>Return</span><span>${$('#to').value}</span></div><div class="t"><span>Estimated total</span><span>${fmt(c.price*d)}</span></div>`:'');
+    msg=`Hi Lanova, I’d like to book the ${c.name} from ${$('#from').value} at ${lab($('#ptime').value)} to ${$('#to').value} (${d} day${d>1?'s':''}, ${fmt(c.price*d)}).`;
   }
   $('#sheet').innerHTML=`<h2 id="mt">${c.name}</h2>${pic}<p class="specs">${spec}</p><div class="rows">${rows}</div>${note?`<p class="err" role="alert">${note}</p>`:''}<p class="specs">${sale?'Tap below to message us on WhatsApp about this car.':'Tap below to send your booking request on WhatsApp. We’ll confirm availability and the next steps there.'}</p><div class="actions"><button class="btn ghost" id="x">Close</button><a class="btn line" href="tel:${PH}">Call now</a>${sale?`<a class="btn" style="background:#25D366;color:#0B2A17" target="_blank" rel="noopener" href="${waLink(msg)}">Enquire on WhatsApp</a>`:(ok?`<button class="btn" id="proceedBooking">Proceed to Booking</button>`:'<button class="btn" disabled>Proceed to Booking</button>')}</div>`;
   $('#modal').classList.add('open');$('#x').onclick=close;
@@ -144,7 +143,7 @@ function openBook(id){
       const ref='LN-'+Math.random().toString(36).slice(2,8).toUpperCase();
       const licensePath=await api.uploadLicence(file,ref);
       const fullName=[first,val('middle'),last].filter(Boolean).join(' ');
-      const rec={ref,car:c.name,carId:String(c.id),loc:$('#loc').value.trim().slice(0,200),from:$('#from').value,pickupTime:$('#ptime').value,to:$('#to').value,days:d,total:estimate,price:weekly,name:fullName,phone,email,street:val('street'),suburb:val('suburb'),state:val('state'),postcode,dlNumber:val('dl'),licensePath,bond,weeklyRate:weekly,weeks,kind:'booking'};
+      const rec={ref,car:c.name,carId:String(c.id),from:$('#from').value,pickupTime:$('#ptime').value,to:$('#to').value,days:d,total:estimate,price:weekly,name:fullName,phone,email,street:val('street'),suburb:val('suburb'),state:val('state'),postcode,dlNumber:val('dl'),licensePath,bond,weeklyRate:weekly,weeks,kind:'booking'};
       await saveBooking(rec);
       $('#sheet').innerHTML=`<h2>Booking request received</h2><div class="ref">${ref}</div><p>Thank you, ${esc(fullName)}. Your request for the ${esc(c.name)} has been submitted. It is <b>pending owner review</b> and is not yet confirmed.</p><p class="specs">LANOVA will review your details and contact you about the rental agreement and next steps. No payment has been taken.</p><div class="actions"><button class="btn" id="d">Done</button></div>`;$('#d').onclick=close;
     }catch(err){btn.disabled=false;btn.textContent='Submit booking request';$('#err').textContent=err&&err.message?`Could not submit: ${err.message}`:'We could not submit the request. Please try again or contact LANOVA.'}
@@ -167,12 +166,12 @@ function thumbsDraw(){
   const pending=files.map((f,i)=>{const url=URL.createObjectURL(f);photoPreviewUrls.push(url);return `<div class="th"><img src="${url}" alt="Selected photo ${i+1}"><div><small>New photo ${i+1}</small> <button type="button" class="btn line" data-t="file-del" data-i="${i}">Remove</button></div></div>`}).join('');
   $('#a_thumbs').innerHTML=saved+pending+`<p class="specs" style="width:100%;margin:0">${editImgs.length+files.length} of 10 photos selected${editImgs.length+files.length?' · First photo is the cover':''}</p>`;
 }
-function clearForm(){editId=null;editImg='';editImgs=[];$('#a_img').value='';thumbsDraw();['a_name','a_price','a_year','a_km'].forEach(i=>$('#'+i).value='');$('#a_seats').value=5;$('#a_bags').value=2;$('#a_save').textContent='Add vehicle';$('#aerr').textContent='';$('#a_mode').value='rent';adminMode()}
+function clearForm(){editId=null;editImg='';editImgs=[];$('#a_img').value='';thumbsDraw();['a_name','a_price','a_year','a_km'].forEach(i=>$('#'+i).value='');$('#a_seats').value=5;$('#a_save').textContent='Add vehicle';$('#aerr').textContent='';$('#a_mode').value='rent';adminMode()}
 let BK=[],bkArm=null;
 function bookRender(snap){BK=snap.docs.flatMap(d=>Object.values(d.data()||{})).filter(b=>b&&b.ref).sort((a,b)=>(b.at||0)-(a.at||0));bkDraw()}
 function bkRow(b,hist){
   const enq=b.kind==='enquiry';
-  const det=enq?'Enquiry · '+esc(b.msg||'No message'):esc(b.from)+(b.pickupTime?' '+esc(String(b.pickupTime).slice(0,5)):'')+' to '+esc(b.to)+' · '+esc(b.loc);
+  const det=enq?'Enquiry · '+esc(b.msg||'No message'):esc(b.from)+(b.pickupTime?' '+esc(String(b.pickupTime).slice(0,5)):'')+' to '+esc(b.to);
   const btn=hist?`<button class="btn line" data-b="del" data-id="${esc(b.id)}">${bkArm===b.id?'Click again to delete':'Delete'}</button>`:`${b.status==='pending'?`<button class="btn" data-b="approve" data-id="${esc(b.id)}">Approve request</button>`:''} <button class="btn line" data-b="done" data-id="${esc(b.id)}">${enq?'Mark handled':'Mark completed'}</button> <button class="btn line" data-b="cancel" data-id="${esc(b.id)}">${enq?'Dismiss':'Reject / cancel'}</button>`;
   return `<div class="row"><span><b>${esc(b.ref)}</b> · ${esc(b.car)}${hist?' · <b>'+esc(b.status)+'</b>':''} <small>${det}</small></span><span>${esc(b.name)} · <a href="tel:${esc(String(b.phone).replace(/\D/g,''))}">${esc(b.phone)}</a>${b.email?' · '+esc(b.email):''}${b.street?' · '+esc([b.street,b.suburb,b.state,b.postcode].filter(Boolean).join(', ')):''}${b.dlNumber?' · DL: '+esc(b.dlNumber):''} · ${fmt(+b.total||+b.price||0)} ${b.licencePath?`<button class="btn line" data-b="licence" data-id="${esc(b.id)}">View licence</button>`:''} ${btn}</span></div>`}
 function bkDraw(){
@@ -180,7 +179,23 @@ function bkDraw(){
   const act=BK.filter(b=>['pending','approved','confirmed'].includes(b.status)),his=BK.filter(b=>!['pending','approved','confirmed'].includes(b.status));
   $('#blist').innerHTML=(act.length?act.map(b=>bkRow(b,false)).join(''):'<p class="specs">No active bookings or enquiries.</p>')+(his.length?`<details style="margin-top:18px"${wasOpen?' open':''}><summary>Completed and cancelled (${his.length})</summary>${his.map(b=>bkRow(b,true)).join('')}<p><button class="btn line" data-b="clear">${bkArm==='all'?'Click again to delete all':'Clear all history'}</button></p></details>`:'');
 }
-async function shrink(f){if(!f||!f.type||!f.type.startsWith('image/'))return f;try{const bmp=await createImageBitmap(f);const sc=Math.min(1,1200/bmp.width);const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));return b?new File([b],f.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):f}catch(e){return f}}
+async function shrink(f){
+  if(!f||!f.type||!f.type.startsWith('image/'))throw new Error('Please choose a valid vehicle image.');
+  let bitmap,objectUrl;
+  try{
+    if('createImageBitmap' in window) bitmap=await createImageBitmap(f);
+    else {objectUrl=URL.createObjectURL(f);bitmap=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=()=>reject(new Error('This image format could not be read.'));im.src=objectUrl})}
+    const scale=Math.min(1,1600/bitmap.width,1600/bitmap.height),canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+    const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)throw new Error('Image compression is unavailable in this browser.');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    let quality=.82,blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality));
+    while(blob&&blob.size>1.8*1024*1024&&quality>.52){quality-=.08;blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',quality))}
+    if(!blob)throw new Error('Could not compress this image. Please try another photo.');
+    if(blob.size>2*1024*1024)throw new Error('This photo is unusually large. Please choose a smaller image.');
+    return new File([blob],f.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg',lastModified:Date.now()});
+  }finally{if(bitmap&&bitmap.close)bitmap.close();if(objectUrl)URL.revokeObjectURL(objectUrl)}
+}
 function initAdmin(){
   $('#adminLink').hidden=false;$('#adminLinkM').hidden=false;route(false);
   DB.collection('bookings').onSnapshot(bookRender,()=>{});
@@ -201,7 +216,7 @@ function initAdmin(){
     const b=e.target.closest('button[data-a]');if(!b)return;const id=b.dataset.id,c=ALL.find(x=>x.id===id);if(!c)return;
     try{
       if(b.dataset.a==='tog')await DB.doc('cars/'+id).update({available:!c.available});
-      else if(b.dataset.a==='edit'){editId=id;editImg=c.img;editImgs=[...(c.images||[])];thumbsDraw();$('#a_mode').value=c.mode;$('#a_year').value=c.year||'';$('#a_km').value=c.km||'';$('#a_fuel').value=c.fuel;adminMode();$('#a_name').value=c.name;$('#a_type').value=c.type;$('#a_seats').value=c.seats;$('#a_gear').value=c.gear;$('#a_bags').value=c.bags;$('#a_price').value=c.price;$('#a_save').textContent='Save changes';$('#a_name').focus()}
+      else if(b.dataset.a==='edit'){editId=id;editImg=c.img;editImgs=[...(c.images||[])];thumbsDraw();$('#a_mode').value=c.mode;$('#a_year').value=c.year||'';$('#a_km').value=c.km||'';$('#a_fuel').value=c.fuel;adminMode();$('#a_name').value=c.name;$('#a_type').value=c.type;$('#a_seats').value=c.seats;$('#a_gear').value=c.gear;$('#a_price').value=c.price;$('#a_save').textContent='Save changes';$('#a_name').focus()}
       else if(delArm===id){delArm=null;await DB.doc('cars/'+id).delete()}
       else{delArm=id;adminRender()}
     }catch(err){$('#aerr').textContent='That change did not save. Try again.'}
@@ -214,13 +229,13 @@ function initAdmin(){
     try{
       const files=[...$('#a_img').files];const imgs=[...editImgs];
       if(imgs.length+files.length>10)throw new Error('max');
-      for(const file of files){imgs.push(await api.uploadPhoto(await shrink(file)))}
+      for(let i=0;i<files.length;i++){ $('#a_save').textContent=`Compressing photo ${i+1} of ${files.length}…`; const compressed=await shrink(files[i]); $('#a_save').textContent=`Uploading photo ${i+1} of ${files.length}…`; imgs.push(await api.uploadPhoto(compressed)); }
       const img=imgs[0]||'';
-      const data={name,mode:$('#a_mode').value,year:+$('#a_year').value||0,km:+$('#a_km').value||0,fuel:$('#a_fuel').value,type:$('#a_type').value,seats:+$('#a_seats').value||5,gear:$('#a_gear').value,bags:+$('#a_bags').value||0,price,img,images:imgs,available:true};
+      const data={name,mode:$('#a_mode').value,year:+$('#a_year').value||0,km:+$('#a_km').value||0,fuel:$('#a_fuel').value,type:$('#a_type').value,seats:+$('#a_seats').value||5,gear:$('#a_gear').value,bags:editId?(ALL.find(c=>c.id===editId)?.bags??0):0,price,img,images:imgs,available:true};
       if(editId){const {available,...rest}=data;await DB.doc('cars/'+editId).update(rest)}else await DB.collection('cars').add(data);
       clearForm();
     }catch(err){$('#aerr').textContent=err&&err.message==='max'?'You can add up to 10 photos per vehicle.':'Could not save. Check the photo sizes (max 20 MB each) and try again.'}
-    $('#a_save').disabled=false;
+    $('#a_save').disabled=false;$('#a_save').textContent=editId?'Save changes':'Add vehicle';
   };
 }
 // ---- Admin session limits ----
@@ -256,15 +271,27 @@ function adminTimers(){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 }
 
+const LOGIN_LIMIT=5,LOGIN_LOCK_MS=15*60*1000;
+function loginState(){try{return JSON.parse(localStorage.getItem('lanovaLoginGuard')||'{"attempts":0,"until":0}') }catch(e){return{attempts:0,until:0}}}
+function saveLoginState(v){try{localStorage.setItem('lanovaLoginGuard',JSON.stringify(v))}catch(e){}}
+function openPasswordReset(){
+  $('#sheet').innerHTML=`<h2 id="mt">Set a new admin password</h2><label>New password <input id="newAdminPassword" type="password" autocomplete="new-password" minlength="8"></label><label>Confirm new password <input id="confirmAdminPassword" type="password" autocomplete="new-password" minlength="8"></label><p class="err" id="err" role="alert"></p><div class="actions"><button class="btn sun" id="saveAdminPassword">Update password</button></div>`;
+  $('#modal').classList.add('open');$('#newAdminPassword').focus();
+  $('#saveAdminPassword').onclick=async()=>{const a=$('#newAdminPassword').value,b=$('#confirmAdminPassword').value;if(a.length<8)return $('#err').textContent='Use at least 8 characters.';if(a!==b)return $('#err').textContent='The passwords do not match.';$('#saveAdminPassword').disabled=true;const {error}=await api.updatePassword(a);if(error){$('#saveAdminPassword').disabled=false;return $('#err').textContent='Could not update the password. The reset link may have expired; request a new one.'}$('#sheet').innerHTML='<h2>Password updated</h2><p>Your admin password has been changed. You can now log in with the new password.</p><div class="actions"><button class="btn" id="resetDone">Continue</button></div>';$('#resetDone').onclick=()=>{close();openLogin()}};
+}
 function openLogin(){
-  $('#sheet').innerHTML=`<h2 id="mt">Owner login</h2><label>Email <input id="le" type="email" autocomplete="username"></label><label>Password <input id="lp" type="password" autocomplete="current-password"></label><p class="err" id="err" role="alert"></p><div class="actions"><button class="btn ghost" id="x">Cancel</button><button class="btn sun" id="ok">Log in</button></div>`;
+  $('#sheet').innerHTML=`<h2 id="mt">Owner login</h2><label>Email <input id="le" type="email" autocomplete="username"></label><label>Password <input id="lp" type="password" autocomplete="current-password"></label><p><a href="#" id="forgotAdmin">Forgot password?</a></p><p class="err" id="err" role="alert"></p><div class="actions"><button class="btn ghost" id="x">Cancel</button><button class="btn sun" id="ok">Log in</button></div>`;
   $('#modal').classList.add('open');$('#le').focus();$('#x').onclick=close;
-  $('#ok').onclick=async()=>{const {error}=await api.signIn($('#le').value.trim(),$('#lp').value);if(error)return $('#err').textContent='Wrong email or password.';try{localStorage.setItem('lanovaAdminStart',Date.now());localStorage.setItem('lanovaAdminLast',Date.now())}catch(e){}location.reload()};
+  const guard=loginState(),remaining=Math.max(0,guard.until-Date.now());
+  if(remaining>0){$('#ok').disabled=true;$('#err').textContent='Too many failed attempts. Try again in '+Math.ceil(remaining/60000)+' minutes.'}
+  $('#forgotAdmin').onclick=async e=>{e.preventDefault();const email=$('#le').value.trim();if(!/^\S+@\S+\.\S+$/.test(email))return $('#err').textContent='Enter your admin email address first.';$('#forgotAdmin').textContent='Sending reset link…';$('#forgotAdmin').style.pointerEvents='none';let error=null;try{({error}=await api.resetPassword(email))}catch(e){error=e}$('#forgotAdmin').textContent='Forgot password?';$('#forgotAdmin').style.pointerEvents='';$('#err').textContent=error?'Could not send the reset email. Check Supabase email and redirect settings.':'If the email is registered, a password-reset link will be sent.'};
+  $('#ok').onclick=async()=>{const g=loginState();if(g.until>Date.now())return $('#err').textContent='Too many failed attempts. Please wait before trying again.';$('#ok').disabled=true;$('#err').textContent='Checking login…';const {error}=await api.signIn($('#le').value.trim(),$('#lp').value);if(error){g.attempts=(g.attempts||0)+1;if(g.attempts>=LOGIN_LIMIT){g.attempts=0;g.until=Date.now()+LOGIN_LOCK_MS;saveLoginState(g);$('#err').textContent='Five unsuccessful attempts. Login is paused for 15 minutes.'}else{saveLoginState(g);$('#err').textContent='Wrong email or password. '+(LOGIN_LIMIT-g.attempts)+' attempts remaining.'}$('#ok').disabled=g.until>Date.now();return}saveLoginState({attempts:0,until:0});try{localStorage.setItem('lanovaAdminStart',Date.now());localStorage.setItem('lanovaAdminLast',Date.now())}catch(e){}location.reload()};
 }
 $('#logout').onclick=async()=>{await api.signOut();adminLS.del('lanovaAdminStart');adminLS.del('lanovaAdminLast');location.reload()};
 function checkOwnerHash(){if(location.hash!=='#'+(CFG.ownerHash||'owner'))return;history.replaceState(null,'',location.pathname+location.search+(currentPage==='home'?'':'#'+currentPage));if(ADMIN)location.hash='#admin';else openLogin()}
 window.addEventListener('hashchange',checkOwnerHash);
 showNotice();
+if(typeof sb!=='undefined'&&sb.auth&&sb.auth.onAuthStateChange)sb.auth.onAuthStateChange((event)=>{if(event==='PASSWORD_RECOVERY')openPasswordReset()});
 (async()=>{try{
   ADMIN=!!(await api.getSession());if(ADMIN)adminTimers();UID='web';DB=sbDB;
   checkOwnerHash();
@@ -272,76 +299,6 @@ showNotice();
   DB.collection('cars').onSnapshot(sn=>{ALL=sn.docs.map(norm).sort((a,b)=>a.price-b.price);CARS=ALL.filter(c=>c.available);loadTaken();adminRender()},()=>{CARS=DEFAULTS;render()});
   if(ADMIN)initAdmin();
 }catch(e){CARS=DEFAULTS;render()}})();
-(function(){
-  const inp=$('#loc'),ul=$('#locList'),btn=$('#locBtn');let items=[],act=-1,timer,ctl;
-  const rec=()=>{try{return JSON.parse(localStorage.getItem('recentLocs')||'[]')}catch(e){return[]}};
-  const saveRec=v=>{try{localStorage.setItem('recentLocs',JSON.stringify([v,...rec().filter(x=>x!==v)].slice(0,5)))}catch(e){}};
-  const own=q=>CFG.pickups.filter(p=>!q||p.toLowerCase().includes(q.toLowerCase())).map(p=>({t:p,s:'Our pickup option',v:p}));
-  const base=()=>[...own(''),...rec().map(v=>({t:v,s:'Recent',v}))];
-  const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-  const CITIES=("Nairobi|Kenya;Mombasa|Kenya;Kisumu|Kenya;Nakuru|Kenya;Eldoret|Kenya;Nyeri|Kenya;Thika|Kenya;Kampala|Uganda;Entebbe|Uganda;Dar es Salaam|Tanzania;Arusha|Tanzania;Zanzibar|Tanzania;Dodoma|Tanzania;Kigali|Rwanda;Addis Ababa|Ethiopia;Djibouti|Djibouti;Mogadishu|Somalia;Khartoum|Sudan;Juba|South Sudan;Cairo|Egypt;Alexandria|Egypt;Tunis|Tunisia;Algiers|Algeria;Casablanca|Morocco;Marrakesh|Morocco;Rabat|Morocco;Tripoli|Libya;Lagos|Nigeria;Abuja|Nigeria;Accra|Ghana;Abidjan|Ivory Coast;Dakar|Senegal;Bamako|Mali;Kinshasa|DR Congo;Luanda|Angola;Lusaka|Zambia;Harare|Zimbabwe;Maputo|Mozambique;Johannesburg|South Africa;Cape Town|South Africa;Durban|South Africa;Pretoria|South Africa;Windhoek|Namibia;Gaborone|Botswana;Antananarivo|Madagascar;Port Louis|Mauritius;"+
-  "Dubai|United Arab Emirates;Abu Dhabi|United Arab Emirates;Doha|Qatar;Riyadh|Saudi Arabia;Jeddah|Saudi Arabia;Kuwait City|Kuwait;Muscat|Oman;Manama|Bahrain;Amman|Jordan;Beirut|Lebanon;Tel Aviv|Israel;Jerusalem|Israel;Istanbul|Turkey;Ankara|Turkey;Tehran|Iran;Baghdad|Iraq;"+
-  "Mumbai|India;Delhi|India;Bengaluru|India;Chennai|India;Kolkata|India;Hyderabad|India;Karachi|Pakistan;Lahore|Pakistan;Islamabad|Pakistan;Dhaka|Bangladesh;Colombo|Sri Lanka;Kathmandu|Nepal;Bangkok|Thailand;Phuket|Thailand;Hanoi|Vietnam;Ho Chi Minh City|Vietnam;Singapore|Singapore;Kuala Lumpur|Malaysia;Jakarta|Indonesia;Bali|Indonesia;Manila|Philippines;Hong Kong|China;Shanghai|China;Beijing|China;Shenzhen|China;Guangzhou|China;Taipei|Taiwan;Seoul|South Korea;Busan|South Korea;Tokyo|Japan;Osaka|Japan;Kyoto|Japan;Almaty|Kazakhstan;Tashkent|Uzbekistan;"+
-  "London|United Kingdom;Manchester|United Kingdom;Birmingham|United Kingdom;Edinburgh|United Kingdom;Glasgow|United Kingdom;Dublin|Ireland;Paris|France;Lyon|France;Marseille|France;Nice|France;Berlin|Germany;Munich|Germany;Frankfurt|Germany;Hamburg|Germany;Amsterdam|Netherlands;Rotterdam|Netherlands;Brussels|Belgium;Luxembourg|Luxembourg;Zurich|Switzerland;Geneva|Switzerland;Vienna|Austria;Prague|Czechia;Warsaw|Poland;Krakow|Poland;Budapest|Hungary;Bucharest|Romania;Sofia|Bulgaria;Athens|Greece;Rome|Italy;Milan|Italy;Venice|Italy;Naples|Italy;Madrid|Spain;Barcelona|Spain;Seville|Spain;Valencia|Spain;Lisbon|Portugal;Porto|Portugal;Copenhagen|Denmark;Stockholm|Sweden;Oslo|Norway;Helsinki|Finland;Reykjavik|Iceland;Moscow|Russia;Saint Petersburg|Russia;Kyiv|Ukraine;Belgrade|Serbia;Zagreb|Croatia;"+
-  "New York|United States;Los Angeles|United States;Chicago|United States;Houston|United States;Miami|United States;San Francisco|United States;Seattle|United States;Boston|United States;Washington, D.C.|United States;Las Vegas|United States;Atlanta|United States;Dallas|United States;Denver|United States;Orlando|United States;Toronto|Canada;Vancouver|Canada;Montreal|Canada;Calgary|Canada;Ottawa|Canada;Mexico City|Mexico;Cancun|Mexico;Guadalajara|Mexico;Havana|Cuba;Kingston|Jamaica;Panama City|Panama;San Jose|Costa Rica;Bogota|Colombia;Medellin|Colombia;Lima|Peru;Quito|Ecuador;Caracas|Venezuela;Santiago|Chile;Buenos Aires|Argentina;Montevideo|Uruguay;Sao Paulo|Brazil;Rio de Janeiro|Brazil;Brasilia|Brazil;"+
-  "Sydney|Australia;Melbourne|Australia;Brisbane|Australia;Perth|Australia;Adelaide|Australia;Canberra|Australia;Auckland|New Zealand;Wellington|New Zealand;Christchurch|New Zealand;Suva|Fiji").split(';').map(x=>{const [c,k]=x.split('|');return{t:c,s:k,v:c+', '+k,n:norm(c+' '+k),c:norm(c)}});
-  const offline=q=>{const n=norm(q);return CITIES.filter(x=>x.n.includes(n)).sort((a,b)=>(b.c.startsWith(n))-(a.c.startsWith(n))).slice(0,6)};
-  const place=f=>{const p=(f&&f.properties)||{};const main=p.name||[p.housenumber,p.street].filter(Boolean).join(' ');const rest=[p.name&&p.street?p.street:'',p.city||p.town||p.village||p.county,p.state,p.country].filter(Boolean).join(', ');const v=[main,rest].filter(Boolean).join(', ');return v?{t:main||rest,s:main?rest:'',v}:null};
-  const placeG=f=>{const p=(f&&f.properties)||{};const v=p.formatted;return v?{t:p.address_line1||v,s:p.address_line2||'',v}:null};
-  function show(list){items=list;act=-1;inp.removeAttribute('aria-activedescendant');ul.innerHTML=list.map((it,i)=>`<li role="option" id="lo${i}" data-i="${i}" aria-selected="false"${it.dis?' aria-disabled="true"':''}>${esc(it.t)}${it.s?`<small>${esc(it.s)}</small>`:''}</li>`).join('');ul.hidden=!list.length;inp.setAttribute('aria-expanded',String(!ul.hidden))}
-  function hide(){ul.hidden=true;inp.setAttribute('aria-expanded','false')}
-  function locate(){
-    if(!navigator.geolocation)return show([{t:'Location is not available on this device',s:'Type your address instead',dis:1}]);
-    show([{t:'Finding your location…',s:'',dis:1}]);
-    navigator.geolocation.getCurrentPosition(async pos=>{
-      const {latitude:la,longitude:lo}=pos.coords;
-      try{const k=CFG.geoapifyKey;const r=await fetch(k?`https://api.geoapify.com/v1/geocode/reverse?lat=${la}&lon=${lo}&apiKey=${k}`:`https://photon.komoot.io/reverse?lat=${la}&lon=${lo}`);const j=await r.json();const f=(k?placeG:place)((j.features||[])[0]);inp.value=f?f.v:la.toFixed(5)+', '+lo.toFixed(5);saveRec(inp.value);hide()}
-      catch(e){inp.value=la.toFixed(5)+', '+lo.toFixed(5);hide()}
-    },()=>show([{t:'Location permission was denied',s:'Type your address instead',dis:1}]),{timeout:10000});
-  }
-  function pick(i){const it=items[i];if(!it||it.dis)return;inp.value=it.v;saveRec(it.v);hide()}
-  function mark(i){[...ul.children].forEach((li,k)=>li.setAttribute('aria-selected',String(k===i)));act=i;if(ul.children[i]){ul.children[i].scrollIntoView({block:'nearest'});inp.setAttribute('aria-activedescendant','lo'+i)}}
-  const J=async(url,sig)=>{const r=await fetch(url,{signal:sig});if(!r.ok)throw new Error('http '+r.status);return r.json()};
-  const dedupe=a=>{const seen=new Set();return a.filter(x=>x&&x.v&&!seen.has(x.v)&&seen.add(x.v))};
-  // Worldwide search: Photon first, then Nominatim, then Open-Meteo (all free, OpenStreetMap-based). A Geoapify key replaces them.
-  async function fetchPlaces(q,sig){
-    const key=CFG.geoapifyKey,e=encodeURIComponent(q);
-    if(key)return dedupe(((await J(`https://api.geoapify.com/v1/geocode/autocomplete?limit=8&text=${e}&apiKey=${key}`,sig)).features||[]).map(placeG));
-    const tries=[
-      async()=>dedupe(((await J(`https://photon.komoot.io/api/?limit=8&q=${e}`,sig)).features||[]).map(place)),
-      async()=>dedupe((await J(`https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&q=${e}`,sig)).map(x=>{const p=String(x.display_name||'').split(', ');return{t:p[0],s:p.slice(1).join(', '),v:x.display_name}})),
-      async()=>dedupe(((await J(`https://geocoding-api.open-meteo.com/v1/search?name=${e}&count=8&language=en&format=json`,sig)).results||[]).map(x=>({t:x.name,s:[x.admin1,x.country].filter(Boolean).join(', '),v:[x.name,x.admin1,x.country].filter(Boolean).join(', ')})))
-    ];
-    let ok=false;
-    for(const t of tries){try{const r=await t();ok=true;if(r.length)return r}catch(err){if(err.name==='AbortError')throw err}}
-    if(!ok)throw new Error('offline');
-    return [];
-  }
-  async function search(q){
-    if(ctl)ctl.abort();ctl=new AbortController();let timedOut=false;
-    const to=setTimeout(()=>{timedOut=true;ctl.abort()},7000);
-    try{
-      const res=await fetchPlaces(q,ctl.signal);
-      show([...own(q),...(res.length?res:[{t:'No matching places found',s:'You can still type the full address',dis:1}])]);
-    }catch(e){
-      if(e.name==='AbortError'&&!timedOut)return;
-      const off=offline(q);
-      show([...own(q),...off,{t:off.length?'Showing popular cities only':'No suggestions available',s:'Live search could not load. You can type the full address.',dis:1}]);
-    }finally{clearTimeout(to)}
-  }
-  inp.addEventListener('input',()=>{clearTimeout(timer);const q=inp.value.trim();if(q.length<3)show(q?own(q):base());else timer=setTimeout(()=>search(q),300)});
-  inp.addEventListener('focus',()=>{if(!inp.value.trim())show(base())});
-  inp.addEventListener('blur',()=>setTimeout(hide,120));
-  btn.addEventListener('mousedown',e=>e.preventDefault());
-  btn.addEventListener('click',locate);
-  inp.addEventListener('keydown',e=>{
-    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const n=items.length;if(n)mark(e.key==='ArrowDown'?(act+1)%n:(act-1+n)%n)}
-    else if(e.key==='Enter'&&!ul.hidden&&act>=0){e.preventDefault();pick(act)}
-    else if(e.key==='Escape')hide();
-  });
-  ul.addEventListener('mousedown',e=>e.preventDefault());
-  ul.addEventListener('click',e=>{const li=e.target.closest('li[data-i]');if(li)pick(+li.dataset.i)});
-})();
 document.querySelectorAll('[data-ph]').forEach(e=>e.textContent=CFG.phoneDisplay);
 document.querySelectorAll('a[href^="tel:"]').forEach(a=>a.href='tel:'+CFG.phone);
 document.querySelectorAll('a[href^="https://wa.me/"]:not(.wlink)').forEach(a=>a.href=waLink('Hello, I have a question about renting or buying a car.'));

@@ -353,3 +353,5 @@ nav ul a[aria-current="page"]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--a
   #fleet .car {min-height:0}
   #contact .ctas .btn {flex:1 1 100%}
 }
+
+.booking-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.booking-fields .full{grid-column:1/-1}.booking-fields small{font-weight:400}@media(max-width:520px){.booking-fields{grid-template-columns:1fr}.booking-fields .full{grid-column:auto}.sheet{max-width:560px}}

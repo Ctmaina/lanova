@@ -69,7 +69,7 @@ Deno.serve(async (req) => {
 
   const alert = r.kind === "enquiry"
     ? `Enquiry ${r.ref}: ${clean(r.car_name)} (${money(r.price)}). ${clean(r.name)}, ${clean(r.phone)}. ${clean(r.msg)}`
-    : `Booking ${r.ref}: ${clean(r.car_name)}, pickup ${r.from_date} ${String(r.pickup_time ?? "").slice(0, 5)} to ${r.to_date} (${r.days} days, ${money(r.total)}). ${clean(r.name)}, ${clean(r.phone)}.`;
+    : `New booking request ${r.ref}: ${clean(r.car_name)}, ${r.from_date} to ${r.to_date} (${r.days} days; estimated ${money(r.total)} incl. refundable bond). ${clean(r.name)}, ${clean(r.phone)}. Owner approval required.`;
 
   try {
     if ((env("NOTIFY_CHANNEL") || "sms") === "whatsapp") {
@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
       await sms(env("OWNER_PHONE"), "New " + alert);
     }
     if (env("CUSTOMER_SMS") === "true" && r.kind === "booking") {
-      await sms(r.phone, `Hi ${clean(r.name)}, your booking ${r.ref} for the ${clean(r.car_name)} (${r.from_date} ${String(r.pickup_time ?? "").slice(0, 5)} to ${r.to_date}) is confirmed. Total ${money(r.total)}, payable at pickup. Questions? Call ${env("BUSINESS_PHONE")}`);
+      await sms(r.phone, `Hi ${clean(r.name)}, we received your booking request ${r.ref} for the ${clean(r.car_name)} (${r.from_date} to ${r.to_date}). It is pending owner review and is not yet confirmed. LANOVA will contact you with next steps.`);
     }
   } catch (e) {
     console.error("notify error", e);

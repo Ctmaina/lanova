@@ -1,5 +1,7 @@
 # Booking and enquiry alerts (WhatsApp, with SMS as a backup)
 
+**Testing approver email:** `mainactm01@gmail.com` is set as the intended owner/approver notification recipient in `js/config.js` (`CFG.ownerEmail`). This is separate from the customer's email address. The current notification function in this project sends WhatsApp/SMS alerts; setting `ownerEmail` alone does not send email. To receive actual email alerts, connect an email provider and configure its server-side credentials in Supabase secrets.
+
 Every new booking or enquiry sends an alert to the owner's phone. WhatsApp is the main channel; SMS still works as an alternative or fallback.
 
 ## How WhatsApp alerts work (and the catch)

@@ -40,3 +40,11 @@ Each car can have up to 10 photos (front, rear, sides, interior, boot). In Admin
 
 ## Keeping the free Supabase project awake
 Free Supabase projects are paused when they get too little activity over a week. `.github/workflows/keepalive.yml` makes three small read requests every 6 hours through GitHub Actions so that does not happen. Check the Actions tab on GitHub now and then to make sure it is still running green. Paid Supabase plans are never paused, so this file can be removed after upgrading.
+
+
+## Customer booking request workflow (new)
+Run `database/booking-workflow-migration.sql` once in Supabase SQL Editor after the original schema and car-photo migration. The vehicle detail window now has **Proceed to Booking**. Customers submit their name, contact details, Australian address, driver-licence number and an image/PDF licence document. Requests are saved as **pending** for owner review; they are not automatically confirmed or charged. Licence uploads use a private `licence-documents` bucket. Do not make that bucket public.
+
+The booking request currently calculates the proposed amount as AUD $180 per week plus a refundable AUD $200 bond (rounded up to whole rental weeks). The displayed total is an estimate pending the final rental agreement. The card number, expiry and CVV are deliberately not collected or stored by this website.
+
+**Important: external services still need to be connected before taking real bookings.** This update does not yet send customer email/contract documents, provide electronic signatures, take Visa payments, or automate bond refunds/weekly recurring charges. Those steps require a chosen e-sign provider and payment provider (for example Stripe), server-side Supabase Edge Functions/webhooks, verified email delivery, and the business's API credentials. Do not advertise the full workflow as live until these integrations and the rental agreement have been reviewed and tested.

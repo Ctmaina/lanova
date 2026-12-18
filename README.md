@@ -5,7 +5,7 @@ A plain HTML, CSS and JavaScript website. No build step and no npm needed. Supab
 ## Folder guide
 - `index.html`: the page structure
 - `css/styles.css`: all styling
-- `js/config.js`: business settings (currency, phone, WhatsApp, hours, time zone) and the Supabase URL and public key
+- `js/config.js`: business settings (currency, phone, WhatsApp, approver email, hours, time zone) and the Supabase URL and public key
 - `js/api.js`: the backend connection. Every call to Supabase (cars, photos, login, availability, bookings) lives here
 - `js/app.js`: the page's behaviour (display, search, filters, admin screens)
 - `images/`: banner and About photos

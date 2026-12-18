@@ -78,8 +78,9 @@ function openView(id){
     rows=`<div><span>${fmt(c.price)} per day</span><span>${d?d+' day'+(d>1?'s':''):'—'}</span></div>`+(d?`<div><span>Pickup</span><span>${esc(pl||'To be confirmed')}, ${$('#from').value} at ${lab($('#ptime').value)}</span></div><div><span>Return</span><span>${$('#to').value}</span></div><div class="t"><span>Estimated total</span><span>${fmt(c.price*d)}</span></div>`:'');
     msg=`Hi Lanova, I’d like to book the ${c.name} from ${$('#from').value} at ${lab($('#ptime').value)} to ${$('#to').value} (${d} day${d>1?'s':''}, ${fmt(c.price*d)}). Pickup location: ${pl||'to be confirmed'}.`;
   }
-  $('#sheet').innerHTML=`<h2 id="mt">${c.name}</h2>${pic}<p class="specs">${spec}</p><div class="rows">${rows}</div>${note?`<p class="err" role="alert">${note}</p>`:''}<p class="specs">${sale?'Tap below to message us on WhatsApp about this car.':'Tap below to send your booking request on WhatsApp. We’ll confirm availability and the next steps there.'}</p><div class="actions"><button class="btn ghost" id="x">Close</button><a class="btn line" href="tel:${PH}">Call now</a>${ok?`<a class="btn" style="background:#25D366;color:#0B2A17" target="_blank" rel="noopener" href="${waLink(msg)}">Continue on WhatsApp</a>`:'<button class="btn" disabled>Continue on WhatsApp</button>'}</div>`;
+  $('#sheet').innerHTML=`<h2 id="mt">${c.name}</h2>${pic}<p class="specs">${spec}</p><div class="rows">${rows}</div>${note?`<p class="err" role="alert">${note}</p>`:''}<p class="specs">${sale?'Tap below to message us on WhatsApp about this car.':'Tap below to send your booking request on WhatsApp. We’ll confirm availability and the next steps there.'}</p><div class="actions"><button class="btn ghost" id="x">Close</button><a class="btn line" href="tel:${PH}">Call now</a>${sale?`<a class="btn" style="background:#25D366;color:#0B2A17" target="_blank" rel="noopener" href="${waLink(msg)}">Enquire on WhatsApp</a>`:(ok?`<button class="btn" id="proceedBooking">Proceed to Booking</button>`:'<button class="btn" disabled>Proceed to Booking</button>')}</div>`;
   $('#modal').classList.add('open');$('#x').onclick=close;
+  if(!sale&&ok)$('#proceedBooking').onclick=()=>openBook(id);
   if(imgs.length>1){
     let gi=0;
     const show=i=>{gi=(i+imgs.length)%imgs.length;$('#gimg').src=imgs[gi];$('#gimg').alt=`${c.name}, photo ${gi+1} of ${imgs.length}`;$('#gcount').textContent=`${gi+1} / ${imgs.length}`;document.querySelectorAll('.gthumbs button').forEach((b,k)=>{b.setAttribute('aria-current',String(k===gi));if(k===gi)b.scrollIntoView({inline:'nearest',block:'nearest'})})};
@@ -113,28 +114,43 @@ function openEnquiry(id){
   };
 }
 function openBook(id){
-  const c=CARS.find(x=>String(x.id)===id),d=days(),tot=c.price*d;
-  $('#sheet').innerHTML=`<h2 id="mt">Book the ${c.name}</h2>
-  <div class="rows"><div><span>Pickup</span><span>${esc($('#loc').value)}, ${$('#from').value} at ${lab($('#ptime').value)}</span></div><div><span>Return</span><span>${$('#to').value}</span></div><div><span>${fmt(c.price)} × ${d} day${d>1?'s':''}</span><span>${fmt(tot)}</span></div><div class="t"><span>Total due at pickup</span><span>${fmt(tot)}</span></div></div>
-  <label>Full name <input id="n" autocomplete="name"></label>
-  <label>Phone number <input id="p" type="tel" autocomplete="tel" placeholder="Include country code"></label>
-  <label>Email <input id="e" type="email" autocomplete="email"></label>
-  <p class="err" id="err" role="alert"></p>
-  <div class="actions"><button class="btn ghost" id="x">Cancel</button><button class="btn sun" id="ok">Confirm booking</button></div>`;
-  $('#modal').classList.add('open');$('#n').focus();
-  $('#x').onclick=close;
-  $('#ok').onclick=()=>{
-    const n=$('#n').value.trim(),p=$('#p').value.replace(/\D/g,''),m=$('#e').value.trim();
-    if(n.length<2)return $('#err').textContent='Enter your full name.';
-    if(p.length<7)return $('#err').textContent='Enter a phone number with at least 7 digits.';
-    if(!/^\S+@\S+\.\S+$/.test(m))return $('#err').textContent='Enter a valid email address.';
-    {const mp=minPickup(),f=$('#from').value,t=$('#ptime').value;if(f<mp.date||(f===mp.date&&t<mp.t))return $('#err').textContent='That pickup time has already passed. Please choose a later time.'}
-    const ref='LN-'+Math.random().toString(36).slice(2,7).toUpperCase();
-    const done=()=>{loadTaken();$('#sheet').innerHTML=`<h2>Booking confirmed</h2><div class="ref">${ref}</div><p>Thanks, ${esc(n)}. Your ${c.name} is reserved from ${$('#from').value} at ${lab($('#ptime').value)} to ${$('#to').value}. Bring your driving licence and ID to pickup.</p><div class="actions"><a class="btn line" target="_blank" rel="noopener" href="${waLink(`Hi, my booking reference is ${ref} for the ${c.name}, ${$('#from').value} to ${$('#to').value}.`)}">Message us on WhatsApp</a><button class="btn" id="d">Done</button></div>`;$('#d').onclick=close};
-    const rec={ref,car:c.name,carId:String(c.id),loc:$('#loc').value.trim().slice(0,200),from:$('#from').value,pickupTime:$('#ptime').value,to:$('#to').value,days:d,total:tot,name:n,phone:p,email:m,at:Date.now()};
-    if(DB&&UID){$('#ok').disabled=true;saveBooking(rec).then(done,()=>{$('#ok').disabled=false;$('#err').textContent='Those dates may be taken, or we could not save the booking. Try other dates or call us.'})}else done();
+  const c=CARS.find(x=>String(x.id)===id);if(!c)return;
+  const d=days(),weeks=Math.ceil(d/7),bond=200,weekly=180,estimate=bond+weeks*weekly;
+  if(!d)return openView(id);
+  if(TAKEN.has(c.id))return openView(id);
+  $('#sheet').innerHTML=`<h2 id="mt">Proceed to booking</h2><p class="specs">${esc(c.name)} · ${$('#from').value} to ${$('#to').value} (${d} days)</p>
+  <div class="rows"><div><span>Weekly rental (${weeks} week${weeks===1?'':'s'})</span><b>AUD $${weekly*weeks}</b></div><div><span>Refundable bond</span><b>AUD $${bond}</b></div><div class="t"><span>Estimated initial amount</span><b>AUD $${estimate}</b></div></div>
+  <p class="specs">The bond is refundable after the vehicle is returned, subject to the rental agreement. The final amount and any applicable terms will be confirmed before payment.</p>
+  <div class="booking-fields">
+  <label>First name <input id="bk_first" autocomplete="given-name" required></label><label>Middle name(s) <input id="bk_middle" autocomplete="additional-name"></label><label>Last name <input id="bk_last" autocomplete="family-name" required></label>
+  <label>Phone number <input id="bk_phone" type="tel" autocomplete="tel" required></label><label>Email address <input id="bk_email" type="email" autocomplete="email" required></label>
+  <label class="full">Street address <input id="bk_street" autocomplete="street-address" required></label><label>Suburb <input id="bk_suburb" autocomplete="address-level2" required></label><label>State <select id="bk_state" required><option value="">Select state</option><option>Victoria</option><option>New South Wales</option><option>Queensland</option><option>South Australia</option><option>Western Australia</option><option>Tasmania</option><option>ACT</option><option>Northern Territory</option></select></label><label>Postcode <input id="bk_postcode" inputmode="numeric" maxlength="4" autocomplete="postal-code" required></label>
+  <label>Driver licence number <input id="bk_dl" required></label><label class="full">Upload driver's licence (image or PDF) <input id="bk_file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><small class="specs">Accepted: JPG, PNG, WEBP or PDF. Your licence document is sensitive and must be stored privately.</small></label>
+  </div><p class="err" id="err" role="alert"></p><p class="specs">By submitting, you are requesting a booking only. LANOVA must review it and send the rental agreement. No card details are collected here.</p>
+  <div class="actions"><button class="btn ghost" id="x" type="button">Cancel</button><button class="btn sun" id="ok" type="button">Submit booking request</button></div>`;
+  $('#modal').classList.add('open');$('#bk_first').focus();$('#x').onclick=close;
+  $('#ok').onclick=async()=>{
+    const val=id=>$('#bk_'+id).value.trim(),first=val('first'),last=val('last'),phone=val('phone'),email=val('email'),file=$('#bk_file').files[0],postcode=val('postcode');
+    if(!first||!last)return $('#err').textContent='Enter your first and last names.';
+    if(phone.replace(/\D/g,'').length<8)return $('#err').textContent='Enter a valid phone number.';
+    if(!/^\S+@\S+\.\S+$/.test(email))return $('#err').textContent='Enter a valid email address.';
+    if(!val('street')||!val('suburb')||!val('state')||!/^\d{4}$/.test(postcode))return $('#err').textContent='Complete your Australian address and 4-digit postcode.';
+    if(!val('dl'))return $('#err').textContent='Enter your driver licence number.';
+    if(!file||!(/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(file.type))||file.size>8*1024*1024)return $('#err').textContent='Upload a JPG, PNG, WEBP or PDF licence file (maximum 8 MB).';
+    if(!DB||!UID)return $('#err').textContent='Online booking is not configured yet. Please contact LANOVA to request this vehicle.';
+    const mp=minPickup(),f=$('#from').value,t=$('#ptime').value;if(f<mp.date||(f===mp.date&&t<mp.t))return $('#err').textContent='That pickup time has passed. Choose a later time.';
+    const btn=$('#ok');btn.disabled=true;btn.textContent='Submitting…';
+    try{
+      const ref='LN-'+Math.random().toString(36).slice(2,8).toUpperCase();
+      const licensePath=await api.uploadLicence(file,ref);
+      const fullName=[first,val('middle'),last].filter(Boolean).join(' ');
+      const rec={ref,car:c.name,carId:String(c.id),loc:$('#loc').value.trim().slice(0,200),from:$('#from').value,pickupTime:$('#ptime').value,to:$('#to').value,days:d,total:estimate,price:weekly,name:fullName,phone,email,street:val('street'),suburb:val('suburb'),state:val('state'),postcode,dlNumber:val('dl'),licensePath,bond,weeklyRate:weekly,weeks,kind:'booking'};
+      await saveBooking(rec);
+      $('#sheet').innerHTML=`<h2>Booking request received</h2><div class="ref">${ref}</div><p>Thank you, ${esc(fullName)}. Your request for the ${esc(c.name)} has been submitted. It is <b>pending owner review</b> and is not yet confirmed.</p><p class="specs">LANOVA will review your details and contact you about the rental agreement and next steps. No payment has been taken.</p><div class="actions"><button class="btn" id="d">Done</button></div>`;$('#d').onclick=close;
+    }catch(err){btn.disabled=false;btn.textContent='Submit booking request';$('#err').textContent=err&&err.message?`Could not submit: ${err.message}`:'We could not submit the request. Please try again or contact LANOVA.'}
   };
 }
+
 function norm(d){const x=d.data()||{};const T=['Economy','SUV','Van','Premium'];
   const imgs=(Array.isArray(x.images)?x.images:[]).filter(u=>typeof u==='string'&&u.startsWith(SUPABASE_URL+'/storage/')).slice(0,10);const cov=typeof x.img==='string'&&x.img.startsWith(SUPABASE_URL+'/storage/')?x.img:'';if(!imgs.length&&cov)imgs.push(cov);
   return {id:d.id,images:imgs,name:String(x.name||'Vehicle').replace(/[<>&"']/g,'').slice(0,60),type:T.includes(x.type)?x.type:'Economy',seats:Math.max(1,+x.seats||5),bags:Math.max(0,+x.bags||0),gear:x.gear==='Manual'?'Manual':'Automatic',price:Math.max(0,+x.price||0),available:x.available!==false,mode:x.mode==='sale'?'sale':'rent',year:Math.max(0,+x.year||0),km:Math.max(0,+x.km||0),fuel:['Petrol','Diesel','Hybrid','Electric'].includes(x.fuel)?x.fuel:'Petrol',img:imgs[0]||''}}
@@ -157,11 +173,11 @@ function bookRender(snap){BK=snap.docs.flatMap(d=>Object.values(d.data()||{})).f
 function bkRow(b,hist){
   const enq=b.kind==='enquiry';
   const det=enq?'Enquiry · '+esc(b.msg||'No message'):esc(b.from)+(b.pickupTime?' '+esc(String(b.pickupTime).slice(0,5)):'')+' to '+esc(b.to)+' · '+esc(b.loc);
-  const btn=hist?`<button class="btn line" data-b="del" data-id="${esc(b.id)}">${bkArm===b.id?'Click again to delete':'Delete'}</button>`:`<button class="btn" data-b="done" data-id="${esc(b.id)}">${enq?'Mark handled':'Mark completed'}</button> <button class="btn line" data-b="cancel" data-id="${esc(b.id)}">${enq?'Dismiss':'Cancel'}</button>`;
-  return `<div class="row"><span><b>${esc(b.ref)}</b> · ${esc(b.car)}${hist?' · <b>'+esc(b.status)+'</b>':''} <small>${det}</small></span><span>${esc(b.name)} · <a href="tel:${esc(String(b.phone).replace(/\D/g,''))}">${esc(b.phone)}</a> · ${fmt(+b.total||+b.price||0)} ${btn}</span></div>`}
+  const btn=hist?`<button class="btn line" data-b="del" data-id="${esc(b.id)}">${bkArm===b.id?'Click again to delete':'Delete'}</button>`:`${b.status==='pending'?`<button class="btn" data-b="approve" data-id="${esc(b.id)}">Approve request</button>`:''} <button class="btn line" data-b="done" data-id="${esc(b.id)}">${enq?'Mark handled':'Mark completed'}</button> <button class="btn line" data-b="cancel" data-id="${esc(b.id)}">${enq?'Dismiss':'Reject / cancel'}</button>`;
+  return `<div class="row"><span><b>${esc(b.ref)}</b> · ${esc(b.car)}${hist?' · <b>'+esc(b.status)+'</b>':''} <small>${det}</small></span><span>${esc(b.name)} · <a href="tel:${esc(String(b.phone).replace(/\D/g,''))}">${esc(b.phone)}</a>${b.email?' · '+esc(b.email):''}${b.street?' · '+esc([b.street,b.suburb,b.state,b.postcode].filter(Boolean).join(', ')):''}${b.dlNumber?' · DL: '+esc(b.dlNumber):''} · ${fmt(+b.total||+b.price||0)} ${b.licencePath?`<button class="btn line" data-b="licence" data-id="${esc(b.id)}">View licence</button>`:''} ${btn}</span></div>`}
 function bkDraw(){
   const wasOpen=$('#blist details')&&$('#blist details').open;
-  const act=BK.filter(b=>b.status==='confirmed'),his=BK.filter(b=>b.status!=='confirmed');
+  const act=BK.filter(b=>['pending','approved','confirmed'].includes(b.status)),his=BK.filter(b=>!['pending','approved','confirmed'].includes(b.status));
   $('#blist').innerHTML=(act.length?act.map(b=>bkRow(b,false)).join(''):'<p class="specs">No active bookings or enquiries.</p>')+(his.length?`<details style="margin-top:18px"${wasOpen?' open':''}><summary>Completed and cancelled (${his.length})</summary>${his.map(b=>bkRow(b,true)).join('')}<p><button class="btn line" data-b="clear">${bkArm==='all'?'Click again to delete all':'Clear all history'}</button></p></details>`:'');
 }
 async function shrink(f){if(!f||!f.type||!f.type.startsWith('image/'))return f;try{const bmp=await createImageBitmap(f);const sc=Math.min(1,1200/bmp.width);const c=document.createElement('canvas');c.width=Math.round(bmp.width*sc);c.height=Math.round(bmp.height*sc);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));return b?new File([b],f.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}):f}catch(e){return f}}
@@ -171,7 +187,9 @@ function initAdmin(){
   $('#blist').addEventListener('click',async e=>{
     const b=e.target.closest('button[data-b]');if(!b)return;const id=b.dataset.id,a=b.dataset.b;
     try{
-      if(a==='done'||a==='cancel')await DB.doc('bookings/'+id).update({status:a==='done'?'completed':'cancelled'});
+      if(a==='licence'){const item=BK.find(x=>x.id===id);if(item&&item.licencePath){const url=await api.licenceUrl(item.licencePath);window.open(url,'_blank','noopener')}return}
+      if(a==='approve')await DB.doc('bookings/'+id).update({status:'approved'});
+      else if(a==='done'||a==='cancel')await DB.doc('bookings/'+id).update({status:a==='done'?'completed':'cancelled'});
       else if(a==='del'){if(bkArm===id){bkArm=null;await DB.doc('bookings/'+id).delete()}else{bkArm=id;bkDraw()}}
       else if(a==='clear'){if(bkArm==='all'){bkArm=null;for(const x of BK.filter(x=>x.status!=='confirmed'))await DB.doc('bookings/'+x.id).delete()}else{bkArm='all';bkDraw()}}
     }catch(err){$('#aerr').textContent='That change did not save. Try again.'}

@@ -16,20 +16,12 @@ const api={
   getSession:async()=>(await sb.auth.getSession()).data.session,
   signIn:(email,password)=>sb.auth.signInWithPassword({email,password}),
   signOut:()=>sb.auth.signOut(),
+  resetPassword:(email)=>sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}),
+  updatePassword:(password)=>sb.auth.updateUser({password}),
   // ids of cars already booked between two dates (no customer details are returned)
   takenCars:async(from,to)=>{const {data}=await sb.rpc('taken_cars',{p_from:from,p_to:to});return data||[]},
   // uploads a car photo and returns its public web address
-  uploadPhoto:async f=>{
-    if(!f||!f.size)throw new Error('The selected photo is empty. Please choose it again.');
-    // app.js compresses photos before this call; keep a hard safety check here too.
-    if(f.size>5*1024*1024)throw new Error('Photo is still larger than 5 MB after compression. Please choose another image.');
-    const path=Date.now()+'-'+crypto.randomUUID()+'.jpg';
-    const {error}=await sb.storage.from('car-photos').upload(path,f,{contentType:'image/jpeg',cacheControl:'31536000',upsert:false});
-    if(error)throw new Error('Supabase photo upload failed: '+(error.message||'Check the car-photos bucket and its upload permissions.'));
-    const {data}=sb.storage.from('car-photos').getPublicUrl(path);
-    if(!data||!data.publicUrl)throw new Error('The photo uploaded but its public URL could not be created. Check the car-photos bucket settings.');
-    return data.publicUrl
-  },
+  uploadPhoto:async f=>{const path=Date.now()+'-'+f.name.replace(/[^\w.-]/g,'_');const {error}=await sb.storage.from('car-photos').upload(path,f,{contentType:f.type,upsert:false});if(error)throw error;return sb.storage.from('car-photos').getPublicUrl(path).data.publicUrl},
   uploadLicence:async(f,ref)=>{const ext=(f.name.split('.').pop()||'bin').replace(/[^a-z0-9]/gi,'');const path=ref+'/'+crypto.randomUUID()+'.'+ext;const {error}=await sb.storage.from('licence-documents').upload(path,f,{contentType:f.type,upsert:false});if(error)throw error;return path},
   licenceUrl:async(path)=>{const {data,error}=await sb.storage.from('licence-documents').createSignedUrl(path,120);if(error)throw error;return data.signedUrl},
   saveBooking,

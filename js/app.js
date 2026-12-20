@@ -16,7 +16,7 @@ const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 const $=s=>document.querySelector(s);
 const fmt=n=>new Intl.NumberFormat(CFG.locale,{style:'currency',currency:CFG.currency,maximumFractionDigits:0}).format(n);
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-const MIN_LEAD_HOURS=0;// earliest pickup = next available slot from now. Set e.g. 24 to require a day's notice
+const MIN_LEAD_HOURS=0;
 const BH=(typeof CFG!=='undefined'?CFG:{}),TZ=BH.timezone||'Australia/Melbourne',OPEN=BH.open||'08:00',CLOSE=BH.close||'18:00';
 const SLOTS=[];{let [h,m]=OPEN.split(':').map(Number);const [ch,cm]=CLOSE.split(':').map(Number);while(h*60+m<ch*60+cm){SLOTS.push(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'));m+=30;if(m>=60){h++;m-=60}}}
 const lab=t=>{let [h,m]=t.split(':').map(Number);const ap=h>=12?'pm':'am';h=h%12||12;return h+':'+String(m).padStart(2,'0')+' '+ap};
@@ -36,7 +36,7 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-m]');if(a)
 let PAGE=12,shown=12,lastSig='';
 function render(){
   const d=days(),t=$('#type').value,sale=MODE==='sale';
-    const q=$('#q').value.trim().toLowerCase();
+  const q=$('#q').value.trim().toLowerCase();
   const brands=[...new Set(CARS.filter(c=>(c.mode||'rent')===MODE).map(c=>String(c.name).split(' ')[0]))].sort();
   const bs=$('#brand'),bk=MODE+'|'+brands.join(',');
   if(bs.dataset.b!==bk){const cur=bs.value;bs.innerHTML='<option value="">All brands</option>'+brands.map(b=>`<option>${esc(b)}</option>`).join('');bs.value=brands.includes(cur)?cur:'';bs.dataset.b=bk}
@@ -124,17 +124,38 @@ function openBook(id){
   <label>First name <input id="bk_first" autocomplete="given-name" required></label><label>Middle name(s) <input id="bk_middle" autocomplete="additional-name"></label><label>Last name <input id="bk_last" autocomplete="family-name" required></label>
   <label>Phone number <input id="bk_phone" type="tel" autocomplete="tel" required></label><label>Email address <input id="bk_email" type="email" autocomplete="email" required></label>
   <label class="full">Street address <input id="bk_street" autocomplete="street-address" required></label><label>Suburb <input id="bk_suburb" autocomplete="address-level2" required></label><label>State <select id="bk_state" required><option value="">Select state</option><option>Victoria</option><option>New South Wales</option><option>Queensland</option><option>South Australia</option><option>Western Australia</option><option>Tasmania</option><option>ACT</option><option>Northern Territory</option></select></label><label>Postcode <input id="bk_postcode" inputmode="numeric" maxlength="4" autocomplete="postal-code" required></label>
-  <label>Driver licence number <input id="bk_dl" required></label><label class="full">Upload driver's licence (image or PDF) <input id="bk_file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><small class="specs">Accepted: JPG, PNG, WEBP or PDF. Your licence document is sensitive and must be stored privately.</small></label>
-  </div><p class="err" id="err" role="alert"></p><p class="specs">By submitting, you are requesting a booking only. LANOVA must review it and send the rental agreement. No card details are collected here.</p>
+  <label>Driver licence number <input id="bk_dl" required></label>
+  <label>Card number <input id="bk_card" value="P" placeholder="P..." autocomplete="off" required><small class="specs">Starts with P by default.</small></label>
+  <label class="full">Upload driver's licence (image or PDF) <input id="bk_file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><small class="specs">Accepted: JPG, PNG, WEBP or PDF. Your licence document is sensitive and must be stored privately.</small></label>
+  </div><p class="err" id="err" role="alert"></p><p class="specs">By submitting, you are requesting a booking only. LANOVA must review it and send the rental agreement. No payment link is sent until the contract is signed.</p>
   <div class="actions"><button class="btn ghost" id="x" type="button">Cancel</button><button class="btn sun" id="ok" type="button">Submit booking request</button></div>`;
   $('#modal').classList.add('open');$('#bk_first').focus();$('#x').onclick=close;
+
+  // Enforce "P" as the starter letter for Card number
+  const cardEl=$('#bk_card');
+  const keepP=()=>{
+    const rest=cardEl.value.replace(/^p/i,'');
+    cardEl.value='P'+rest;
+  };
+  cardEl.addEventListener('input',keepP);
+  cardEl.addEventListener('keydown',e=>{
+    if((e.key==='Backspace'||e.key==='Delete')&&cardEl.selectionStart<=1&&cardEl.selectionEnd<=1){
+      e.preventDefault();
+    }
+  });
+  cardEl.addEventListener('focus',()=>{
+    if(!cardEl.value.startsWith('P'))keepP();
+    if(cardEl.selectionStart===0)cardEl.setSelectionRange(cardEl.value.length,cardEl.value.length);
+  });
+
   $('#ok').onclick=async()=>{
-    const val=id=>$('#bk_'+id).value.trim(),first=val('first'),last=val('last'),phone=val('phone'),email=val('email'),file=$('#bk_file').files[0],postcode=val('postcode');
+    const val=id=>$('#bk_'+id).value.trim(),first=val('first'),last=val('last'),phone=val('phone'),email=val('email'),file=$('#bk_file').files[0],postcode=val('postcode'),cardNumber=val('card');
     if(!first||!last)return $('#err').textContent='Enter your first and last names.';
     if(phone.replace(/\D/g,'').length<8)return $('#err').textContent='Enter a valid phone number.';
     if(!/^\S+@\S+\.\S+$/.test(email))return $('#err').textContent='Enter a valid email address.';
     if(!val('street')||!val('suburb')||!val('state')||!/^\d{4}$/.test(postcode))return $('#err').textContent='Complete your Australian address and 4-digit postcode.';
     if(!val('dl'))return $('#err').textContent='Enter your driver licence number.';
+    if(!cardNumber||cardNumber.length<2||!cardNumber.startsWith('P'))return $('#err').textContent='Enter your card number starting with P.';
     if(!file||!(/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(file.type))||file.size>8*1024*1024)return $('#err').textContent='Upload a JPG, PNG, WEBP or PDF licence file (maximum 8 MB).';
     if(!DB||!UID)return $('#err').textContent='Online booking is not configured yet. Please contact LANOVA to request this vehicle.';
     const mp=minPickup(),f=$('#from').value,t=$('#ptime').value;if(f<mp.date||(f===mp.date&&t<mp.t))return $('#err').textContent='That pickup time has passed. Choose a later time.';
@@ -143,9 +164,9 @@ function openBook(id){
       const ref='LN-'+Math.random().toString(36).slice(2,8).toUpperCase();
       const licensePath=await api.uploadLicence(file,ref);
       const fullName=[first,val('middle'),last].filter(Boolean).join(' ');
-      const rec={ref,car:c.name,carId:String(c.id),from:$('#from').value,pickupTime:$('#ptime').value,to:$('#to').value,days:d,total:estimate,price:weekly,name:fullName,phone,email,street:val('street'),suburb:val('suburb'),state:val('state'),postcode,dlNumber:val('dl'),licensePath,bond,weeklyRate:weekly,weeks,kind:'booking'};
+      const rec={ref,car:c.name,carId:String(c.id),from:$('#from').value,pickupTime:$('#ptime').value,to:$('#to').value,days:d,total:estimate,price:weekly,name:fullName,phone,email,street:val('street'),suburb:val('suburb'),state:val('state'),postcode,dlNumber:val('dl'),cardNumber,licensePath,bond,weeklyRate:weekly,weeks,kind:'booking'};
       await saveBooking(rec);
-      $('#sheet').innerHTML=`<h2>Booking request received</h2><div class="ref">${ref}</div><p>Thank you, ${esc(fullName)}. Your request for the ${esc(c.name)} has been submitted. It is <b>pending owner review</b> and is not yet confirmed.</p><p class="specs">LANOVA will review your details and contact you about the rental agreement and next steps. No payment has been taken.</p><div class="actions"><button class="btn" id="d">Done</button></div>`;$('#d').onclick=close;
+      $('#sheet').innerHTML=`<h2>Booking request received</h2><div class="ref">${ref}</div><p>Thank you, ${esc(fullName)}. Your request for the ${esc(c.name)} has been submitted. It is <b>pending owner review</b> and is not yet confirmed.</p><p class="specs">LANOVA will review your details and email your rental agreement for e-signing. A payment link will only be sent after the contract is signed.</p><div class="actions"><button class="btn" id="d">Done</button></div>`;$('#d').onclick=close;
     }catch(err){btn.disabled=false;btn.textContent='Submit booking request';$('#err').textContent=err&&err.message?`Could not submit: ${err.message}`:'We could not submit the request. Please try again or contact LANOVA.'}
   };
 }
@@ -172,11 +193,16 @@ function bookRender(snap){BK=snap.docs.flatMap(d=>Object.values(d.data()||{})).f
 function bkRow(b,hist){
   const enq=b.kind==='enquiry';
   const det=enq?'Enquiry · '+esc(b.msg||'No message'):esc(b.from)+(b.pickupTime?' '+esc(String(b.pickupTime).slice(0,5)):'')+' to '+esc(b.to);
-  const btn=hist?`<button class="btn line" data-b="del" data-id="${esc(b.id)}">${bkArm===b.id?'Click again to delete':'Delete'}</button>`:`${b.status==='pending'?`<button class="btn" data-b="approve" data-id="${esc(b.id)}">Approve request</button>`:''} <button class="btn line" data-b="done" data-id="${esc(b.id)}">${enq?'Mark handled':'Mark completed'}</button> <button class="btn line" data-b="cancel" data-id="${esc(b.id)}">${enq?'Dismiss':'Reject / cancel'}</button>`;
-  return `<div class="row"><span><b>${esc(b.ref)}</b> · ${esc(b.car)}${hist?' · <b>'+esc(b.status)+'</b>':''} <small>${det}</small></span><span>${esc(b.name)} · <a href="tel:${esc(String(b.phone).replace(/\D/g,''))}">${esc(b.phone)}</a>${b.email?' · '+esc(b.email):''}${b.street?' · '+esc([b.street,b.suburb,b.state,b.postcode].filter(Boolean).join(', ')):''}${b.dlNumber?' · DL: '+esc(b.dlNumber):''} · ${fmt(+b.total||+b.price||0)} ${b.licencePath?`<button class="btn line" data-b="licence" data-id="${esc(b.id)}">View licence</button>`:''} ${btn}</span></div>`}
+  const statusLabel=esc(String(b.status||'pending').replace(/_/g,' '));
+  const btn=hist
+    ? `<button class="btn line" data-b="del" data-id="${esc(b.id)}">${bkArm===b.id?'Click again to delete':'Delete'}</button>`
+    : `${b.status==='pending'?`<button class="btn" data-b="approve" data-id="${esc(b.id)}">Approve &amp; send contract</button>`:''} <button class="btn line" data-b="done" data-id="${esc(b.id)}">${enq?'Mark handled':'Mark completed'}</button> <button class="btn line" data-b="cancel" data-id="${esc(b.id)}">${enq?'Dismiss':'Reject / cancel'}</button>`;
+  return `<div class="row"><span><b>${esc(b.ref)}</b> · ${esc(b.car)} · <b>${statusLabel}</b> <small>${det}</small></span><span>${esc(b.name)} · <a href="tel:${esc(String(b.phone).replace(/\D/g,''))}">${esc(b.phone)}</a>${b.email?' · '+esc(b.email):''}${b.street?' · '+esc([b.street,b.suburb,b.state,b.postcode].filter(Boolean).join(', ')):''}${b.dlNumber?' · DL: '+esc(b.dlNumber):''}${b.cardNumber?' · Card: '+esc(b.cardNumber):''} · ${fmt(+b.total||+b.price||0)} ${b.licencePath?`<button class="btn line" data-b="licence" data-id="${esc(b.id)}">View licence</button>`:''} ${btn}</span></div>`;
+}
 function bkDraw(){
   const wasOpen=$('#blist details')&&$('#blist details').open;
-  const act=BK.filter(b=>['pending','approved','confirmed'].includes(b.status)),his=BK.filter(b=>!['pending','approved','confirmed'].includes(b.status));
+  const activeStatuses=['pending','approved','contract_sent','contract_signed','payment_link_sent','paid_confirmed','confirmed'];
+  const act=BK.filter(b=>activeStatuses.includes(b.status)),his=BK.filter(b=>!activeStatuses.includes(b.status));
   $('#blist').innerHTML=(act.length?act.map(b=>bkRow(b,false)).join(''):'<p class="specs">No active bookings or enquiries.</p>')+(his.length?`<details style="margin-top:18px"${wasOpen?' open':''}><summary>Completed and cancelled (${his.length})</summary>${his.map(b=>bkRow(b,true)).join('')}<p><button class="btn line" data-b="clear">${bkArm==='all'?'Click again to delete all':'Clear all history'}</button></p></details>`:'');
 }
 async function shrink(f){
@@ -203,11 +229,20 @@ function initAdmin(){
     const b=e.target.closest('button[data-b]');if(!b)return;const id=b.dataset.id,a=b.dataset.b;
     try{
       if(a==='licence'){const item=BK.find(x=>x.id===id);if(item&&item.licencePath){const url=await api.licenceUrl(item.licencePath);window.open(url,'_blank','noopener')}return}
-      if(a==='approve')await DB.doc('bookings/'+id).update({status:'approved'});
+      if(a==='approve'){
+        b.disabled=true;
+        b.textContent='Sending contract…';
+        await api.sendContract(id);
+        window._reload_bookings&&window._reload_bookings();
+      }
       else if(a==='done'||a==='cancel')await DB.doc('bookings/'+id).update({status:a==='done'?'completed':'cancelled'});
       else if(a==='del'){if(bkArm===id){bkArm=null;await DB.doc('bookings/'+id).delete()}else{bkArm=id;bkDraw()}}
       else if(a==='clear'){if(bkArm==='all'){bkArm=null;for(const x of BK.filter(x=>x.status!=='confirmed'))await DB.doc('bookings/'+x.id).delete()}else{bkArm='all';bkDraw()}}
-    }catch(err){$('#aerr').textContent='That change did not save. Try again.'}
+    }catch(err){
+      console.error('Booking action error:',err);
+      if(a==='approve'){b.disabled=false;b.textContent='Approve & send contract'}
+      $('#aerr').textContent=err&&err.message?err.message:'That change did not save. Try again.';
+    }
   });
   $('#a_img').addEventListener('change',()=>{const files=[...$('#a_img').files];if(editImgs.length+files.length>10){$('#aerr').textContent='You can add up to 10 photos per vehicle.';$('#a_img').value=''}else $('#aerr').textContent='';thumbsDraw()});
   $('#a_thumbs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;const i=+b.dataset.i;if(b.dataset.t==='del')editImgs.splice(i,1);else if(b.dataset.t==='cover'){const [u]=editImgs.splice(i,1);editImgs.unshift(u)}else if(b.dataset.t==='file-del'){const dt=new DataTransfer(),files=[...$('#a_img').files];files.forEach((f,k)=>{if(k!==i)dt.items.add(f)});$('#a_img').files=dt.files}thumbsDraw()});
@@ -219,7 +254,7 @@ function initAdmin(){
       else if(b.dataset.a==='edit'){editId=id;editImg=c.img;editImgs=[...(c.images||[])];thumbsDraw();$('#a_mode').value=c.mode;$('#a_year').value=c.year||'';$('#a_km').value=c.km||'';$('#a_fuel').value=c.fuel;adminMode();$('#a_name').value=c.name;$('#a_type').value=c.type;$('#a_seats').value=c.seats;$('#a_gear').value=c.gear;$('#a_price').value=c.price;$('#a_save').textContent='Save changes';$('#a_name').focus()}
       else if(delArm===id){delArm=null;await DB.doc('cars/'+id).delete()}
       else{delArm=id;adminRender()}
-    }catch(err){$('#aerr').textContent='That change did not save. Try again.'}
+    }catch(err){$('#aerr').textContent=err&&err.message?err.message:'That change did not save. Try again.'}
   });
   $('#a_save').onclick=async()=>{
     const name=$('#a_name').value.trim(),price=+$('#a_price').value;
@@ -229,18 +264,25 @@ function initAdmin(){
     try{
       const files=[...$('#a_img').files];const imgs=[...editImgs];
       if(imgs.length+files.length>10)throw new Error('max');
-      for(let i=0;i<files.length;i++){ $('#a_save').textContent=`Compressing photo ${i+1} of ${files.length}…`; const compressed=await shrink(files[i]); $('#a_save').textContent=`Uploading photo ${i+1} of ${files.length}…`; imgs.push(await api.uploadPhoto(compressed)); }
+      for(let i=0;i<files.length;i++){
+        $('#a_save').textContent=`Compressing photo ${i+1} of ${files.length}…`;
+        const compressed=await shrink(files[i]);
+        $('#a_save').textContent=`Uploading photo ${i+1} of ${files.length}…`;
+        imgs.push(await api.uploadPhoto(compressed));
+      }
       const img=imgs[0]||'';
       const data={name,mode:$('#a_mode').value,year:+$('#a_year').value||0,km:+$('#a_km').value||0,fuel:$('#a_fuel').value,type:$('#a_type').value,seats:+$('#a_seats').value||5,gear:$('#a_gear').value,bags:editId?(ALL.find(c=>c.id===editId)?.bags??0):0,price,img,images:imgs,available:true};
       if(editId){const {available,...rest}=data;await DB.doc('cars/'+editId).update(rest)}else await DB.collection('cars').add(data);
       clearForm();
-    }catch(err){$('#aerr').textContent=err&&err.message==='max'?'You can add up to 10 photos per vehicle.':'Could not save. Check the photo sizes (max 20 MB each) and try again.'}
+    }catch(err){
+      console.error('Vehicle save/upload error:',err);
+      $('#aerr').textContent=err&&err.message==='max'
+        ? 'You can add up to 10 photos per vehicle.'
+        : (err&&err.message ? err.message : 'Could not save vehicle. Check console for details.');
+    }
     $('#a_save').disabled=false;$('#a_save').textContent=editId?'Save changes':'Add vehicle';
   };
 }
-// ---- Admin session limits ----
-// Logs the owner out after a period of inactivity and after a maximum session length (settings in config.js).
-// This protects a forgotten, logged-in device. Supabase's own session limits (Pro plan) enforce it on the server too.
 const adminLS={get:k=>{try{return +localStorage.getItem(k)||0}catch(e){return 0}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 async function endAdmin(msg){
   try{await api.signOut()}catch(e){}
@@ -263,16 +305,14 @@ function adminTimers(){
   const expired=()=>{const n=Date.now();return n-adminLS.get('lanovaAdminStart')>MAX?'Your admin session reached its '+maxH+'-hour limit. Please log in again.':n-adminLS.get('lanovaAdminLast')>IDLE?'You were logged out after '+idleMin+' minutes of inactivity.':''};
   const check=()=>{const m=expired();if(m)endAdmin(m);return !!m};
   if(check())return;
-  let t,lastBump=0;
-  const arm=()=>{clearTimeout(t);t=setTimeout(check,Math.min(IDLE,MAX)/4)};
+  let lastBump=0;
   const bump=()=>{const n=Date.now();if(n-lastBump<10000)return;lastBump=n;adminLS.set('lanovaAdminLast',n)};
   ['click','keydown','touchstart','scroll','mousemove'].forEach(e=>addEventListener(e,bump,{passive:true}));
   setInterval(check,30000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
 }
-
 const LOGIN_LIMIT=5,LOGIN_LOCK_MS=15*60*1000;
-function loginState(){try{return JSON.parse(localStorage.getItem('lanovaLoginGuard')||'{"attempts":0,"until":0}') }catch(e){return{attempts:0,until:0}}}
+function loginState(){try{return JSON.parse(localStorage.getItem('lanovaLoginGuard')||'{"attempts":0,"until":0}')}catch(e){return{attempts:0,until:0}}}
 function saveLoginState(v){try{localStorage.setItem('lanovaLoginGuard',JSON.stringify(v))}catch(e){}}
 function openPasswordReset(){
   $('#sheet').innerHTML=`<h2 id="mt">Set a new admin password</h2><label>New password <input id="newAdminPassword" type="password" autocomplete="new-password" minlength="8"></label><label>Confirm new password <input id="confirmAdminPassword" type="password" autocomplete="new-password" minlength="8"></label><p class="err" id="err" role="alert"></p><div class="actions"><button class="btn sun" id="saveAdminPassword">Update password</button></div>`;
@@ -310,9 +350,6 @@ document.querySelectorAll('a[href^="https://wa.me/"]:not(.wlink)').forEach(a=>a.
   document.documentElement.classList.add('js-rv');
   window.revealScan();
 })();
-// ---- Pages ----
-// The site is one HTML file, but only one section ("page") is visible at a time.
-// The part of the address after the # decides which one: #cars, #about, #contact, #admin (nothing = home).
 const PAGE_TITLES={home:document.title,cars:'Cars | Lanova Pty Ltd',about:'About us | Lanova Pty Ltd',contact:'Contact | Lanova Pty Ltd',admin:'Admin | Lanova Pty Ltd'};
 const PAGE_ALIAS={'':'home',top:'home',home:'home',fleet:'cars',cars:'cars',about:'about',contact:'contact',admin:'admin'};
 let currentPage='home';
@@ -320,16 +357,11 @@ const menuBtn=$('#menuBtn'),mnav=$('#mnav');
 function closeMenu(){mnav.hidden=true;menuBtn.setAttribute('aria-expanded','false')}
 function route(scrollTop){
   const h=location.hash.replace('#','');
-  if(h!==(CFG.ownerHash||'owner'))currentPage=PAGE_ALIAS[h]||'home';   // the secret owner address keeps the current page
-  if(currentPage==='admin'&&!ADMIN)currentPage='home';                  // the admin page is only for the logged-in owner
-  // Home is the complete landing page: hero, fleet, about and contact all
-  // remain in the document so visitors can scroll through the whole website.
-  // The other navigation items open focused, section-only views.
+  if(h!==(CFG.ownerHash||'owner'))currentPage=PAGE_ALIAS[h]||'home';
+  if(currentPage==='admin'&&!ADMIN)currentPage='home';
   document.querySelectorAll('[data-view]').forEach(el=>{
     const isPublicSection=['home','cars','about','contact'].includes(el.dataset.view);
-    el.hidden=currentPage==='home'
-      ? !isPublicSection
-      : el.dataset.view!==currentPage;
+    el.hidden=currentPage==='home' ? !isPublicSection : el.dataset.view!==currentPage;
   });
   const footer=document.getElementById('siteFooter');
   if(footer)footer.hidden=currentPage!=='home';

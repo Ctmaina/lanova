@@ -3,14 +3,14 @@
 // All backend calls go through api.js.
 // ============================================================
 const DEFAULTS=[
-{id:1,name:'Toyota Vitz',type:'Economy',seats:5,gear:'Automatic',price:3500},
-{id:2,name:'Mazda Demio',type:'Economy',seats:5,gear:'Manual',price:3200},
-{id:3,name:'Toyota Axio',type:'Economy',seats:5,gear:'Automatic',price:4500},
-{id:4,name:'Toyota RAV4',type:'SUV',seats:5,gear:'Automatic',price:9000},
-{id:5,name:'Subaru Forester',type:'SUV',seats:5,gear:'Automatic',price:8500},
-{id:6,name:'Toyota Land Cruiser Prado',type:'SUV',seats:7,gear:'Automatic',price:16000},
-{id:7,name:'Toyota Hiace',type:'Van',seats:14,gear:'Manual',price:12000},
-{id:8,name:'Mercedes C-Class',type:'Premium',seats:5,gear:'Automatic',price:18000}];
+{id:1,name:'Toyota Vitz',type:'Economy',seats:5,gear:'Automatic',bags:2,price:3500},
+{id:2,name:'Mazda Demio',type:'Economy',seats:5,gear:'Manual',bags:2,price:3200},
+{id:3,name:'Toyota Axio',type:'Economy',seats:5,gear:'Automatic',bags:3,price:4500},
+{id:4,name:'Toyota RAV4',type:'SUV',seats:5,gear:'Automatic',bags:4,price:9000},
+{id:5,name:'Subaru Forester',type:'SUV',seats:5,gear:'Automatic',bags:4,price:8500},
+{id:6,name:'Toyota Land Cruiser Prado',type:'SUV',seats:7,gear:'Automatic',bags:5,price:16000},
+{id:7,name:'Toyota Hiace',type:'Van',seats:14,gear:'Manual',bags:8,price:12000},
+{id:8,name:'Mercedes C-Class',type:'Premium',seats:5,gear:'Automatic',bags:3,price:18000}];
 let UID=null,CARS=DEFAULTS,DB=null,ADMIN=false,ALL=[],editId=null,editImg='',editImgs=[],delArm=null;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=s=>document.querySelector(s);
@@ -173,7 +173,7 @@ function openBook(id){
 
 function norm(d){const x=d.data()||{};const T=['Economy','SUV','Van','Premium'];
   const imgs=(Array.isArray(x.images)?x.images:[]).filter(u=>typeof u==='string'&&u.startsWith(SUPABASE_URL+'/storage/')).slice(0,10);const cov=typeof x.img==='string'&&x.img.startsWith(SUPABASE_URL+'/storage/')?x.img:'';if(!imgs.length&&cov)imgs.push(cov);
-  return {id:d.id,images:imgs,name:String(x.name||'Vehicle').replace(/[<>&"']/g,'').slice(0,60),type:T.includes(x.type)?x.type:'Economy',seats:Math.max(1,+x.seats||5),gear:x.gear==='Manual'?'Manual':'Automatic',price:Math.max(0,+x.price||0),available:x.available!==false,mode:x.mode==='sale'?'sale':'rent',year:Math.max(0,+x.year||0),km:Math.max(0,+x.km||0),fuel:['Petrol','Diesel','Hybrid','Electric'].includes(x.fuel)?x.fuel:'Petrol',img:imgs[0]||''}}
+  return {id:d.id,images:imgs,name:String(x.name||'Vehicle').replace(/[<>&"']/g,'').slice(0,60),type:T.includes(x.type)?x.type:'Economy',seats:Math.max(1,+x.seats||5),bags:Math.max(0,+x.bags||0),gear:x.gear==='Manual'?'Manual':'Automatic',price:Math.max(0,+x.price||0),available:x.available!==false,mode:x.mode==='sale'?'sale':'rent',year:Math.max(0,+x.year||0),km:Math.max(0,+x.km||0),fuel:['Petrol','Diesel','Hybrid','Electric'].includes(x.fuel)?x.fuel:'Petrol',img:imgs[0]||''}}
 function adminRender(){
   if(!ADMIN)return;
   $('#alist').innerHTML=ALL.length?ALL.map(c=>`<div class="row ${c.available?'':'off'}"><span><b>${c.name}</b> <small>${c.mode==='sale'?'For sale':'For rent'} · ${c.type} · ${c.seats} seats · ${c.gear} · ${fmt(c.price)}${c.mode==='sale'?'':'/day'}${c.available?'':' · hidden'}</small></span><span><button class="btn line" data-a="tog" data-id="${esc(c.id)}">${c.available?'Hide':'Show'}</button> <button class="btn line" data-a="edit" data-id="${esc(c.id)}">Edit</button> <button class="btn line" data-a="del" data-id="${esc(c.id)}">${delArm===c.id?'Click again to delete':'Delete'}</button></span></div>`).join(''):'<p class="specs">No vehicles yet. Fill in the form above and choose Add vehicle.</p>';
@@ -271,7 +271,7 @@ function initAdmin(){
         imgs.push(await api.uploadPhoto(compressed));
       }
       const img=imgs[0]||'';
-      const data={name,mode:$('#a_mode').value,year:+$('#a_year').value||0,km:+$('#a_km').value||0,fuel:$('#a_fuel').value,type:$('#a_type').value,seats:+$('#a_seats').value||5,gear:$('#a_gear').value,price,img,images:imgs,available:true};
+      const data={name,mode:$('#a_mode').value,year:+$('#a_year').value||0,km:+$('#a_km').value||0,fuel:$('#a_fuel').value,type:$('#a_type').value,seats:+$('#a_seats').value||5,gear:$('#a_gear').value,bags:editId?(ALL.find(c=>c.id===editId)?.bags??0):0,price,img,images:imgs,available:true};
       if(editId){const {available,...rest}=data;await DB.doc('cars/'+editId).update(rest)}else await DB.collection('cars').add(data);
       clearForm();
     }catch(err){
@@ -346,4 +346,40 @@ document.querySelectorAll('a[href^="https://wa.me/"]:not(.wlink)').forEach(a=>a.
   if(matchMedia('(prefers-reduced-motion: reduce)').matches||!('IntersectionObserver' in window)){window.revealScan=()=>{};return}
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.1,rootMargin:'0px 0px -30px 0px'});
   const SEL='.hero .wrap > *, .head, .search, .tabs, .toolbar, .step, .info > div, .map, #about .wrap > *, .car';
-  window.revealScan=()=>{let i=0;document.querySelectorAll(SEL).forEach(el=>{if(el.classList
+  window.revealScan=()=>{let i=0;document.querySelectorAll(SEL).forEach(el=>{if(el.classList.contains('seen'))return;el.classList.add('rv','seen');el.style.transitionDelay=(i++%5)*70+'ms';io.observe(el)})};
+  document.documentElement.classList.add('js-rv');
+  window.revealScan();
+})();
+const PAGE_TITLES={home:document.title,cars:'Cars | Lanova Pty Ltd',about:'About us | Lanova Pty Ltd',contact:'Contact | Lanova Pty Ltd',admin:'Admin | Lanova Pty Ltd'};
+const PAGE_ALIAS={'':'home',top:'home',home:'home',fleet:'cars',cars:'cars',about:'about',contact:'contact',admin:'admin'};
+let currentPage='home';
+const menuBtn=$('#menuBtn'),mnav=$('#mnav');
+function closeMenu(){mnav.hidden=true;menuBtn.setAttribute('aria-expanded','false')}
+function route(scrollTop){
+  const h=location.hash.replace('#','');
+  if(h!==(CFG.ownerHash||'owner'))currentPage=PAGE_ALIAS[h]||'home';
+  if(currentPage==='admin'&&!ADMIN)currentPage='home';
+  document.querySelectorAll('[data-view]').forEach(el=>{
+    const isPublicSection=['home','cars','about','contact'].includes(el.dataset.view);
+    el.hidden=currentPage==='home' ? !isPublicSection : el.dataset.view!==currentPage;
+  });
+  const footer=document.getElementById('siteFooter');
+  if(footer)footer.hidden=currentPage!=='home';
+  document.querySelectorAll('[data-nav]').forEach(l=>{if(l.dataset.nav===currentPage)l.setAttribute('aria-current','page');else l.removeAttribute('aria-current')});
+  document.title=PAGE_TITLES[currentPage];
+  closeMenu();
+  if(scrollTop)window.scrollTo({top:0,behavior:'instant'});
+  if(window.revealScan)window.revealScan();
+}
+menuBtn.addEventListener('click',()=>{const open=mnav.hidden;mnav.hidden=!open;menuBtn.setAttribute('aria-expanded',String(open))});
+document.addEventListener('click',e=>{if(!e.target.closest('nav'))closeMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+window.addEventListener('hashchange',()=>route(true));
+route(false);
+(function(){const root=document.documentElement,btn=document.getElementById('theme'),mq=matchMedia('(prefers-color-scheme: light)');
+let t=null;try{t=localStorage.getItem('theme')}catch(e){}
+const cur=()=>t||(mq.matches?'light':'dark');
+function apply(){if(t)root.setAttribute('data-theme',t);const l=cur()==='light';btn.textContent=l?'☾':'☀';btn.setAttribute('aria-label',l?'Switch to dark theme':'Switch to light theme')}
+btn.onclick=()=>{t=cur()==='light'?'dark':'light';try{localStorage.setItem('theme',t)}catch(e){}apply()};
+apply();})();
+render();

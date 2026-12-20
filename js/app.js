@@ -3,14 +3,14 @@
 // All backend calls go through api.js.
 // ============================================================
 const DEFAULTS=[
-{id:1,name:'Toyota Vitz',type:'Economy',seats:5,gear:'Automatic',bags:2,price:3500},
-{id:2,name:'Mazda Demio',type:'Economy',seats:5,gear:'Manual',bags:2,price:3200},
-{id:3,name:'Toyota Axio',type:'Economy',seats:5,gear:'Automatic',bags:3,price:4500},
-{id:4,name:'Toyota RAV4',type:'SUV',seats:5,gear:'Automatic',bags:4,price:9000},
-{id:5,name:'Subaru Forester',type:'SUV',seats:5,gear:'Automatic',bags:4,price:8500},
-{id:6,name:'Toyota Land Cruiser Prado',type:'SUV',seats:7,gear:'Automatic',bags:5,price:16000},
-{id:7,name:'Toyota Hiace',type:'Van',seats:14,gear:'Manual',bags:8,price:12000},
-{id:8,name:'Mercedes C-Class',type:'Premium',seats:5,gear:'Automatic',bags:3,price:18000}];
+{id:1,name:'Toyota Vitz',type:'Economy',seats:5,gear:'Automatic',price:3500},
+{id:2,name:'Mazda Demio',type:'Economy',seats:5,gear:'Manual',price:3200},
+{id:3,name:'Toyota Axio',type:'Economy',seats:5,gear:'Automatic',price:4500},
+{id:4,name:'Toyota RAV4',type:'SUV',seats:5,gear:'Automatic',price:9000},
+{id:5,name:'Subaru Forester',type:'SUV',seats:5,gear:'Automatic',price:8500},
+{id:6,name:'Toyota Land Cruiser Prado',type:'SUV',seats:7,gear:'Automatic',price:16000},
+{id:7,name:'Toyota Hiace',type:'Van',seats:14,gear:'Manual',price:12000},
+{id:8,name:'Mercedes C-Class',type:'Premium',seats:5,gear:'Automatic',price:18000}];
 let UID=null,CARS=DEFAULTS,DB=null,ADMIN=false,ALL=[],editId=null,editImg='',editImgs=[],delArm=null;
 const esc=x=>String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=s=>document.querySelector(s);
@@ -173,7 +173,7 @@ function openBook(id){
 
 function norm(d){const x=d.data()||{};const T=['Economy','SUV','Van','Premium'];
   const imgs=(Array.isArray(x.images)?x.images:[]).filter(u=>typeof u==='string'&&u.startsWith(SUPABASE_URL+'/storage/')).slice(0,10);const cov=typeof x.img==='string'&&x.img.startsWith(SUPABASE_URL+'/storage/')?x.img:'';if(!imgs.length&&cov)imgs.push(cov);
-  return {id:d.id,images:imgs,name:String(x.name||'Vehicle').replace(/[<>&"']/g,'').slice(0,60),type:T.includes(x.type)?x.type:'Economy',seats:Math.max(1,+x.seats||5),bags:Math.max(0,+x.bags||0),gear:x.gear==='Manual'?'Manual':'Automatic',price:Math.max(0,+x.price||0),available:x.available!==false,mode:x.mode==='sale'?'sale':'rent',year:Math.max(0,+x.year||0),km:Math.max(0,+x.km||0),fuel:['Petrol','Diesel','Hybrid','Electric'].includes(x.fuel)?x.fuel:'Petrol',img:imgs[0]||''}}
+  return {id:d.id,images:imgs,name:String(x.name||'Vehicle').replace(/[<>&"']/g,'').slice(0,60),type:T.includes(x.type)?x.type:'Economy',seats:Math.max(1,+x.seats||5),gear:x.gear==='Manual'?'Manual':'Automatic',price:Math.max(0,+x.price||0),available:x.available!==false,mode:x.mode==='sale'?'sale':'rent',year:Math.max(0,+x.year||0),km:Math.max(0,+x.km||0),fuel:['Petrol','Diesel','Hybrid','Electric'].includes(x.fuel)?x.fuel:'Petrol',img:imgs[0]||''}}
 function adminRender(){
   if(!ADMIN)return;
   $('#alist').innerHTML=ALL.length?ALL.map(c=>`<div class="row ${c.available?'':'off'}"><span><b>${c.name}</b> <small>${c.mode==='sale'?'For sale':'For rent'} · ${c.type} · ${c.seats} seats · ${c.gear} · ${fmt(c.price)}${c.mode==='sale'?'':'/day'}${c.available?'':' · hidden'}</small></span><span><button class="btn line" data-a="tog" data-id="${esc(c.id)}">${c.available?'Hide':'Show'}</button> <button class="btn line" data-a="edit" data-id="${esc(c.id)}">Edit</button> <button class="btn line" data-a="del" data-id="${esc(c.id)}">${delArm===c.id?'Click again to delete':'Delete'}</button></span></div>`).join(''):'<p class="specs">No vehicles yet. Fill in the form above and choose Add vehicle.</p>';
@@ -271,7 +271,7 @@ function initAdmin(){
         imgs.push(await api.uploadPhoto(compressed));
       }
       const img=imgs[0]||'';
-      const data={name,mode:$('#a_mode').value,year:+$('#a_year').value||0,km:+$('#a_km').value||0,fuel:$('#a_fuel').value,type:$('#a_type').value,seats:+$('#a_seats').value||5,gear:$('#a_gear').value,bags:editId?(ALL.find(c=>c.id===editId)?.bags??0):0,price,img,images:imgs,available:true};
+      const data={name,mode:$('#a_mode').value,year:+$('#a_year').value||0,km:+$('#a_km').value||0,fuel:$('#a_fuel').value,type:$('#a_type').value,seats:+$('#a_seats').value||5,gear:$('#a_gear').value,price,img,images:imgs,available:true};
       if(editId){const {available,...rest}=data;await DB.doc('cars/'+editId).update(rest)}else await DB.collection('cars').add(data);
       clearForm();
     }catch(err){

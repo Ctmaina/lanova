@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lanova — Vehicle Return Inspection</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --card: #181b22;
+      --border: #2b303c;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --accent: #e8b13a;
+      --ok: #10b981;
+      --warn: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 16px 48px;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 22px; color: var(--accent); }
+    .sub { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px;
+      margin-bottom: 18px;
+    }
+    .row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .badge {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #2b303c;
+      color: #fde68a;
+      font-weight: 600;
+    }
+    .checklist { display: grid; gap: 10px; margin: 16px 0; }
+    .checklist label { display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; }
+    .inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0; }
+    @media (max-width: 560px) { .inputs { grid-template-columns: 1fr; } }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #0f1115;
+      color: var(--text);
+      font-size: 14px;
+    }
+    textarea { min-height: 70px; resize: vertical; }
+    .actions { display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    button {
+      padding: 11px 16px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 700;
+      font-size: 13.5px;
+      cursor: pointer;
+    }
+    .btn-ok { background: var(--ok); color: #052e16; }
+    .btn-warn { background: var(--warn); color: #fff; }
+    .btn-accent { background: var(--accent); color: #14110a; }
+    .msg { font-size: 13px; margin-top: 10px; color: #fcd34d; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Vehicle Return Inspection</h1>
+    <p class="sub">Verify returned vehicle condition before making it available for booking again.</p>
+
+    <div id="authCard" class="card">
+      <div style="font-weight:600;margin-bottom:10px;">Owner Sign-In</div>
+      <div class="inputs">
+        <input type="email" id="loginEmail" placeholder="Owner email" />
+        <input type="password" id="loginPass" placeholder="Password" />
+      </div>
+      <button class="btn-accent" id="loginBtn">Sign In</button>
+      <div id="authMsg" class="msg"></div>
+    </div>
+
+    <div id="appArea" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+        <span id="ownerLabel" style="font-size:13px;color:#9ca3af;"></span>
+        <button id="logoutBtn" style="background:#2b303c;color:#fff;">Sign Out</button>
+      </div>
+      <div id="vehicleList"></div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://xlyjdsmbnufrtslrifdt.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_QU7Ly-yYL7L34J53fc8i0g__DmoebB7";
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const $ = (id) => document.getElementById(id);
+
+    async function checkSession() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) {
+        $("authCard").classList.add("hidden");
+        $("appArea").classList.remove("hidden");
+        $("ownerLabel").textContent = `Signed in as ${session.user.email}`;
+        loadVehicles();
+      } else {
+        $("authCard").classList.remove("hidden");
+        $("appArea").classList.add("hidden");
+      }
+    }
+
+    $("loginBtn").addEventListener("click", async () => {
+      $("authMsg").textContent = "";
+      const { error } = await sb.auth.signInWithPassword({
+        email: $("loginEmail").value.trim(),
+        password: $("loginPass").value,
+      });
+      if (error) $("authMsg").textContent = error.message;
+      else checkSession();
+    });
+
+    $("logoutBtn").addEventListener("click", async () => {
+      await sb.auth.signOut();
+      checkSession();
+    });
+
+    async function loadVehicles() {
+      const list = $("vehicleList");
+      list.innerHTML = `<div class="card">Loading vehicles...</div>`;
+      const { data: vehicles, error } = await sb
+        .from("vehicles")
+        .select("*")
+        .in("status", ["reserved", "rented", "pending_inspection", "maintenance"])
+        .order("name");
+
+      if (error) {
+        list.innerHTML = `<div class="card" style="color:#f87171;">Error: ${error.message}</div>`;
+        return;
+      }
+      if (!vehicles || vehicles.length === 0) {
+        list.innerHTML = `<div class="card" style="color:#10b981;">All vehicles are currently inspected and marked available.</div>`;
+        return;
+      }
+
+      list.innerHTML = vehicles.map((v) => `
+        <div class="card" data-id="${v.id}">
+          <div class="row">
+            <div>
+              <div style="font-size:17px;font-weight:700;">${v.name}</div>
+              <div style="font-size:12.5px;color:#9ca3af;">Plate: ${v.plate || "—"}</div>
+            </div>
+            <span class="badge">${v.status.replace("_", " ")}</span>
+          </div>
+
+          <div class="checklist">
+            <label><input type="checkbox" class="chk-ext" /> Exterior OK (no new dents, scratches, or glass cracks)</label>
+            <label><input type="checkbox" class="chk-int" /> Interior clean &amp; odor-free</label>
+            <label><input type="checkbox" class="chk-tires" /> Tires, brakes &amp; spare jack OK</label>
+            <label><input type="checkbox" class="chk-lights" /> Lights, indicators &amp; wipers working</label>
+          </div>
+
+          <div class="inputs">
+            <select class="in-fuel">
+              <option value="Full">Fuel: Full</option>
+              <option value="3/4">Fuel: 3/4</option>
+              <option value="1/2">Fuel: 1/2</option>
+              <option value="Low">Fuel: Low</option>
+            </select>
+            <input type="number" class="in-odo" placeholder="Odometer reading (km)" />
+          </div>
+
+          <textarea class="in-notes" placeholder="Damage notes, missing items, or comments..."></textarea>
+
+          <div class="actions">
+            <button class="btn-ok" onclick="submitInspection('${v.id}', true)">Approve &amp; Mark Available</button>
+            <button class="btn-warn" onclick="submitInspection('${v.id}', false)">Flag Issue (Maintenance)</button>
+          </div>
+          <div class="msg" id="msg-${v.id}"></div>
+        </div>
+      `).join("");
+    }
+
+    window.submitInspection = async (vehicleId, passed) => {
+      const card = document.querySelector(`[data-id="${vehicleId}"]`);
+      const msg = document.getElementById(`msg-${vehicleId}`);
+      msg.textContent = "Saving...";
+
+      const { data: { session } } = await sb.auth.getSession();
+      const payload = {
+        vehicle_id: vehicleId,
+        inspected_by: session?.user?.email || "owner",
+        exterior_ok: card.querySelector(".chk-ext").checked,
+        interior_clean: card.querySelector(".chk-int").checked,
+        tires_brakes_ok: card.querySelector(".chk-tires").checked,
+        lights_wipers_ok: card.querySelector(".chk-lights").checked,
+        fuel_level: card.querySelector(".in-fuel").value,
+        odometer_km: parseInt(card.querySelector(".in-odo").value || "0", 10) || null,
+        notes: card.querySelector(".in-notes").value.trim(),
+        passed,
+      };
+
+      const { error: iErr } = await sb.from("inspections").insert(payload);
+      if (iErr) { msg.textContent = `Inspection error: ${iErr.message}`; return; }
+
+      const newStatus = passed ? "available" : "maintenance";
+      const { error: vErr } = await sb
+        .from("vehicles")
+        .update({ status: newStatus, last_inspected_at: new Date().toISOString() })
+        .eq("id", vehicleId);
+
+      if (vErr) { msg.textContent = `Status update error: ${vErr.message}`; return; }
+      loadVehicles();
+    };
+
+    checkSession();
+  </script>
+</body>
+</html>

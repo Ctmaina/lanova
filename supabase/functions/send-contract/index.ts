@@ -35,9 +35,7 @@ serve(async (req) => {
 
     // 2. Fetch booking using service_role
     const { bookingId } = await req.json();
-    if (!bookingId) {
-      throw new Error("Missing bookingId in request body");
-    }
+    if (!bookingId) throw new Error("Missing bookingId in request body");
 
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
@@ -79,6 +77,14 @@ serve(async (req) => {
 
     if (updateErr) {
       throw new Error(`Failed to update booking: ${updateErr.message} (code: ${updateErr.code})`);
+    }
+
+    // Temporarily lock vehicle so no one else can double-book it
+    if (b.vehicle_id) {
+      await supabase
+        .from("vehicles")
+        .update({ status: "reserved" })
+        .eq("id", b.vehicle_id);
     }
 
     // 4. Send email via Resend

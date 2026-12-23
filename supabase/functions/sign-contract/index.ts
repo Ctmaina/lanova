@@ -24,7 +24,11 @@ function dataUrlToBytes(dataUrl: string): Uint8Array {
   return bytes;
 }
 
-async function generateContractPdf(b: any, signatureBytes: Uint8Array, signedAtIso: string): Promise<Uint8Array> {
+async function generateContractPdf(
+  b: Record<string, any>,
+  signatureBytes: Uint8Array,
+  signedAtIso: string
+): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create();
   const page = pdfDoc.addPage([595.28, 841.89]); // A4
   const { width, height } = page.getSize();
@@ -34,33 +38,48 @@ async function generateContractPdf(b: any, signatureBytes: Uint8Array, signedAtI
   const margin = 50;
   let y = height - 55;
 
-  // Header bar
+  // Gold top accent bar & header
   page.drawRectangle({ x: 0, y: height - 10, width, height: 10, color: rgb(0.91, 0.69, 0.23) });
   page.drawText("LANOVA PTY LTD", { x: margin, y, size: 18, font: fontBold, color: rgb(0.1, 0.1, 0.1) });
-  page.drawText(`REF: ${b.ref || b.id}`, { x: width - margin - 140, y: y + 2, size: 10, font: fontBold, color: rgb(0.3, 0.3, 0.3) });
+  page.drawText(`REF: ${b.ref || b.id}`, {
+    x: width - margin - 140,
+    y: y + 2,
+    size: 10,
+    font: fontBold,
+    color: rgb(0.3, 0.3, 0.3),
+  });
   y -= 16;
   page.drawText("Vehicle Rental & Fleet Services", { x: margin, y, size: 10, font, color: rgb(0.4, 0.4, 0.4) });
   y -= 18;
   page.drawLine({ start: { x: margin, y }, end: { x: width - margin, y }, thickness: 1.5, color: rgb(0.1, 0.1, 0.1) });
   y -= 30;
 
-  // Title
   page.drawText("SIGNED VEHICLE RENTAL AGREEMENT", { x: margin, y, size: 14, font: fontBold });
   y -= 26;
 
-  // Booking summary rows
+  // Flexible field mapping so any column naming works cleanly
   const rows: [string, string][] = [
-    ["Renter Name", String(b.name || "—")],
+    ["Renter Name", String(b.name || b.full_name || "—")],
     ["Email Address", String(b.email || "—")],
-    ["Phone", String(b.phone || "—")],
-    ["Vehicle", String(b.vehicle || b.car || "—")],
-    ["Rental Period", `${b.pickup_date || b.start_date || "—"} to ${b.return_date || b.end_date || "—"}`],
-    ["Total Rental Fee", String(b.total_amount || b.total || "—")],
+    ["Phone", String(b.phone || b.phone_number || "—")],
+    ["Vehicle", String(b.vehicle || b.car || b.vehicle_name || "—")],
+    [
+      "Rental Period",
+      `${b.pickup_date || b.start_date || "—"} to ${b.return_date || b.end_date || "—"}`,
+    ],
+    ["Total Rental Fee", String(b.total_amount || b.total || b.price || "—")],
     ["Signed At (UTC)", signedAtIso],
   ];
 
   for (const [label, value] of rows) {
-    page.drawRectangle({ x: margin, y: y - 6, width: width - margin * 2, height: 22, borderColor: rgb(0.85, 0.85, 0.85), borderWidth: 0.7 });
+    page.drawRectangle({
+      x: margin,
+      y: y - 6,
+      width: width - margin * 2,
+      height: 22,
+      borderColor: rgb(0.85, 0.85, 0.85),
+      borderWidth: 0.7,
+    });
     page.drawText(label, { x: margin + 8, y: y + 1, size: 9.5, font: fontBold, color: rgb(0.25, 0.25, 0.25) });
     page.drawText(value, { x: margin + 170, y: y + 1, size: 9.5, font, color: rgb(0.1, 0.1, 0.1) });
     y -= 22;
@@ -68,7 +87,6 @@ async function generateContractPdf(b: any, signatureBytes: Uint8Array, signedAtI
 
   y -= 20;
 
-  // Formal clauses
   const clauses = [
     "1. USE OF VEHICLE: The Renter agrees to operate the vehicle strictly in accordance with all traffic laws and solely for lawful purposes. Subleasing, racing, or driving under the influence is prohibited.",
     "2. CONDITION & RETURN: The Renter acknowledges receiving the vehicle in good condition and agrees to return it on time in the same condition, normal wear and tear excepted.",
@@ -99,7 +117,6 @@ async function generateContractPdf(b: any, signatureBytes: Uint8Array, signedAtI
   page.drawLine({ start: { x: margin, y }, end: { x: width - margin, y }, thickness: 1, color: rgb(0.1, 0.1, 0.1) });
   y -= 22;
 
-  // Signature block
   page.drawText("RENTER SIGNATURE:", { x: margin, y, size: 10, font: fontBold });
   y -= 10;
   try {
@@ -115,7 +132,13 @@ async function generateContractPdf(b: any, signatureBytes: Uint8Array, signedAtI
 
   page.drawLine({ start: { x: margin, y }, end: { x: margin + 220, y }, thickness: 0.8, color: rgb(0.3, 0.3, 0.3) });
   y -= 13;
-  page.drawText(`${b.name || "Renter"}  |  Signed on ${signedAtIso}`, { x: margin, y, size: 8.5, font, color: rgb(0.4, 0.4, 0.4) });
+  page.drawText(`${b.name || b.full_name || "Renter"}  |  Signed on ${signedAtIso}`, {
+    x: margin,
+    y,
+    size: 8.5,
+    font,
+    color: rgb(0.4, 0.4, 0.4),
+  });
 
   return await pdfDoc.save();
 }
@@ -129,7 +152,7 @@ serve(async (req) => {
   );
 
   try {
-    // GET: Load booking details for sign.html
+    // GET: Load booking details for sign.html (select("*") avoids column-name mismatch errors)
     if (req.method === "GET") {
       const url = new URL(req.url);
       const token = url.searchParams.get("token");
@@ -137,22 +160,40 @@ serve(async (req) => {
 
       const { data: b, error } = await supabase
         .from("bookings")
-        .select("id, ref, name, email, phone, vehicle, pickup_date, return_date, total_amount, status, sign_token_expires_at")
+        .select("*")
         .eq("sign_token", token)
         .single();
 
-      if (error || !b) throw new Error("Invalid signing link");
-      if (b.status !== "contract_sent") throw new Error("This contract has already been signed or processed.");
+      if (error || !b) {
+        throw new Error(error ? `DB error: ${error.message} (code: ${error.code})` : "Invalid signing link");
+      }
+      if (b.status !== "contract_sent") {
+        throw new Error(`This contract has already been processed (status: ${b.status}).`);
+      }
       if (b.sign_token_expires_at && new Date(b.sign_token_expires_at) < new Date()) {
         throw new Error("This signing link has expired.");
       }
 
-      return new Response(JSON.stringify({ booking: b }), {
+      // Only return safe display fields to the browser (never return sign_token or internal keys)
+      const safeBooking = {
+        id: b.id,
+        ref: b.ref || b.id,
+        name: b.name || b.full_name || "—",
+        email: b.email || "—",
+        phone: b.phone || b.phone_number || "—",
+        vehicle: b.vehicle || b.car || b.vehicle_name || "—",
+        pickup_date: b.pickup_date || b.start_date || "—",
+        return_date: b.return_date || b.end_date || "—",
+        total_amount: b.total_amount || b.total || b.price || "—",
+        status: b.status,
+      };
+
+      return new Response(JSON.stringify({ booking: safeBooking }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // POST: Sign contract, generate PDF, hash it, email both Owner & Client
+    // POST: Sign contract, generate PDF, hash it, mark vehicle rented, email both Owner & Client
     if (req.method === "POST") {
       const { token, signature } = await req.json();
       if (!token || !signature) throw new Error("Missing token or signature");
@@ -163,8 +204,12 @@ serve(async (req) => {
         .eq("sign_token", token)
         .single();
 
-      if (error || !b) throw new Error("Invalid signing link");
-      if (b.status !== "contract_sent") throw new Error("Contract already signed or processed.");
+      if (error || !b) {
+        throw new Error(error ? `DB error: ${error.message} (code: ${error.code})` : "Invalid signing link");
+      }
+      if (b.status !== "contract_sent") {
+        throw new Error(`Contract already processed (status: ${b.status}).`);
+      }
       if (b.sign_token_expires_at && new Date(b.sign_token_expires_at) < new Date()) {
         throw new Error("Signing link has expired.");
       }
@@ -176,7 +221,6 @@ serve(async (req) => {
       const pdfBase64 = base64Encode(pdfBytes);
       const filename = `Lanova-Agreement-${b.ref || b.id}.pdf`;
 
-      // Update booking record in DB
       const { error: upErr } = await supabase
         .from("bookings")
         .update({
@@ -189,7 +233,15 @@ serve(async (req) => {
 
       if (upErr) throw new Error(`DB update failed: ${upErr.message}`);
 
-      // Email downloadable PDF to BOTH Client and Owner via Resend
+      // Mark vehicle as 'rented' if vehicle_id exists on the booking
+      if (b.vehicle_id) {
+        await supabase
+          .from("vehicles")
+          .update({ status: "rented" })
+          .eq("id", b.vehicle_id);
+      }
+
+      // Send downloadable PDF to BOTH Client and Owner via Resend
       const resendKey = Deno.env.get("RESEND_API_KEY")!;
       const ownerEmail = Deno.env.get("OWNER_EMAIL")!;
       const recipients = Array.from(new Set([b.email, ownerEmail].filter(Boolean)));
@@ -205,7 +257,7 @@ serve(async (req) => {
           to: recipients,
           subject: `Signed Rental Agreement (${b.ref || b.id}) — PDF Copy`,
           html: `
-            <p>Hi ${b.name},</p>
+            <p>Hi ${b.name || b.full_name || "Customer"},</p>
             <p>The Lanova Vehicle Rental Agreement (<b>${b.ref || b.id}</b>) has been electronically signed and sealed.</p>
             <p>A downloadable PDF copy is attached to this email for both your records and Lanova Pty Ltd.</p>
             <p style="color:#666;font-size:12px;">SHA-256 Verification Hash: <code>${contractHash}</code></p>

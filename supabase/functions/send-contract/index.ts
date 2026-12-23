@@ -35,6 +35,10 @@ serve(async (req) => {
 
     // 2. Fetch booking using service_role
     const { bookingId } = await req.json();
+    if (!bookingId) {
+      throw new Error("Missing bookingId in request body");
+    }
+
     const supabase = createClient(
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
@@ -46,7 +50,14 @@ serve(async (req) => {
       .eq("id", bookingId)
       .single();
 
-    if (error || !b) throw new Error("Booking not found");
+    if (error || !b) {
+      throw new Error(
+        error
+          ? `DB error: ${error.message} (code: ${error.code})`
+          : `Booking not found for id: ${bookingId}`
+      );
+    }
+
     if (b.status !== "pending") {
       throw new Error(`Contract already processed (status: ${b.status})`);
     }
@@ -57,7 +68,7 @@ serve(async (req) => {
     const siteUrl = Deno.env.get("SITE_URL") || "https://ctmaina.github.io/lanova";
     const signLink = `${siteUrl}/sign.html?token=${signToken}`;
 
-    await supabase
+    const { error: updateErr } = await supabase
       .from("bookings")
       .update({
         status: "contract_sent",
@@ -65,6 +76,10 @@ serve(async (req) => {
         sign_token_expires_at: expiresAt,
       })
       .eq("id", bookingId);
+
+    if (updateErr) {
+      throw new Error(`Failed to update booking: ${updateErr.message} (code: ${updateErr.code})`);
+    }
 
     // 4. Send email via Resend
     const emailRes = await fetch("https://api.resend.com/emails", {

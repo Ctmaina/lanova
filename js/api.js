@@ -111,12 +111,30 @@ const api={
   signOut:()=>sb.auth.signOut(),
   resetPassword:(email)=>sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}),
   updatePassword:(password)=>sb.auth.updateUser({password}),
-  // ids of cars already booked between two dates (no customer details are returned)
-  takenCars:async(from,to)=>{const {data}=await sb.rpc('taken_cars',{p_from:from,p_to:to});return data||[]},
+  // ids of cars already booked between two dates (falls back to direct query if RPC fails)
+  takenCars:async(from,to)=>{
+    const {data,error}=await sb.rpc('taken_cars',{p_from:from,p_to:to});
+    if(!error&&Array.isArray(data))return data.map(String);
+
+    const {data:rows}=await sb
+      .from('bookings')
+      .select('car_id')
+      .in('status',['pending','approved','contract_sent','signed','paid','rented'])
+      .lt('from_date',to)
+      .gt('to_date',from);
+    return (rows||[]).map(r=>String(r.car_id)).filter(Boolean);
+  },
   // triggers the Supabase Edge Function to draft and send the contract
   sendContract:async(bookingId)=>{
     const {data,error}=await sb.functions.invoke('send-contract',{body:{bookingId}});
-    if(error)throw error;
+    if(error){
+      let msg=error.message||'Failed to send contract.';
+      try{
+        const body=await error.context?.json?.();
+        if(body&&body.error)msg=body.error;
+      }catch(_){}
+      throw new Error(msg);
+    }
     return data;
   },
   // uploads a car photo and returns its public web address

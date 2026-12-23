@@ -25,12 +25,19 @@ serve(async (req) => {
       { global: { headers: { Authorization: authHeader } } }
     );
     const { data: { user }, error: authErr } = await userClient.auth.getUser();
-    const ownerEmail = Deno.env.get("OWNER_EMAIL")!;
-    if (authErr || !user || user.email !== ownerEmail) {
-      return new Response(JSON.stringify({ error: "Forbidden" }), {
-        status: 403,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    const ownerEmail = (Deno.env.get("OWNER_EMAIL") || "").trim().toLowerCase();
+    const callerEmail = (user?.email || "").trim().toLowerCase();
+
+    if (authErr || !user || !ownerEmail || callerEmail !== ownerEmail) {
+      return new Response(
+        JSON.stringify({
+          error: `Forbidden: signed in as "${callerEmail || "unknown"}", expected OWNER_EMAIL "${ownerEmail || "not set"}"`,
+        }),
+        {
+          status: 403,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
     }
 
     // 2. Fetch booking using service_role
@@ -63,7 +70,8 @@ serve(async (req) => {
     // 3. Create unguessable token with 48-hour expiry
     const signToken = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
     const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
-    const siteUrl = Deno.env.get("SITE_URL") || "https://ctmaina.github.io/lanova";
+    const rawSiteUrl = Deno.env.get("SITE_URL") || "https://ctmaina.github.io/lanova";
+    const siteUrl = rawSiteUrl.replace(/\/+$/, "");
     const signLink = `${siteUrl}/sign.html?token=${signToken}`;
 
     const { error: updateErr } = await supabase
@@ -79,7 +87,7 @@ serve(async (req) => {
       throw new Error(`Failed to update booking: ${updateErr.message} (code: ${updateErr.code})`);
     }
 
-    // Temporarily lock vehicle so no one else can double-book it
+    // Temporarily lock vehicle if vehicle_id exists
     if (b.vehicle_id) {
       await supabase
         .from("vehicles")

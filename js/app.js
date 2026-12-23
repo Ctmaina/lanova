@@ -30,7 +30,7 @@ const flt={auto:false,cheap:false};
 function days(){if($('#from').value<$('#from').min||!$('#ptime').value)return 0;const a=new Date($('#from').value),b=new Date($('#to').value);const n=Math.round((b-a)/86400000);return isNaN(n)||n<1?0:n}
 const WA=CFG.whatsapp;const waLink=t=>'https://wa.me/'+WA+'?text='+encodeURIComponent(t);
 let MODE='rent',TAKEN=new Set();
-async function loadTaken(){TAKEN=new Set();if(DB&&MODE==='rent'&&days()){try{TAKEN=new Set(await api.takenCars($('#from').value,$('#to').value))}catch(e){}}render()}
+async function loadTaken(){TAKEN=new Set();if(DB&&MODE==='rent'&&days()){try{TAKEN=new Set((await api.takenCars($('#from').value,$('#to').value)).map(String))}catch(e){}}render()}
 function setMode(m){MODE=m;document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('#search').classList.toggle('sale',m==='sale');loadTaken()}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-m]');if(a)setMode(a.dataset.m)});
 let PAGE=12,shown=12,lastSig='';
@@ -47,11 +47,12 @@ function render(){
   const total=list.length;list=list.slice(0,shown);
   $('#summary').textContent=sale?`${total} car${total===1?'':'s'} for sale`:(d?`${total} cars for ${d} day${d>1?'s':''}`:(($('#from').value<$('#from').min||!$('#ptime').value)?'Choose a pickup date and time that has not passed. Earliest available: '+earliestText():'Choose a return date after pickup'));
   $('#grid').innerHTML=list.length?list.map(c=>{
+    const isTaken=TAKEN.has(String(c.id));
     const pic=c.img?`<img class="cimg" src="${c.img}" alt="${c.name}" loading="lazy" decoding="async">`:`<svg role="img" aria-label="${c.name}"><use href="#car"/></svg>`;
     const LOC=typeof CFG!=='undefined'?CFG.locale:'en-KE',T=a=>a.filter(Boolean).map(x=>`<span class="tag">${x}</span>`).join('');
     const spec=sale?T([c.year,c.km?Number(c.km).toLocaleString(LOC)+' km':'',c.fuel||'Petrol',c.gear]):T([c.seats+' seats',c.gear]);
-    const foot=sale?`<div><div class="price">${fmt(c.price)}</div><div class="total">${c.type} · ${c.seats} seats</div></div><button class="btn" data-v="${c.id}">View</button>`:`<div><div class="price">${fmt(c.price)} <small>/ day</small></div><div class="total">${TAKEN.has(c.id)?'Not available for these dates':(d?fmt(c.price*d)+' total':'Pick dates')}</div></div><button class="btn" data-v="${c.id}">View</button>`;
-    return `<article class="car"><div class="pic">${pic}<span class="badge">${c.type}</span>${c.images&&c.images.length>1?'<span class="pcount">'+c.images.length+' photos</span>':''}${(!sale&&typeof TAKEN!=='undefined'&&TAKEN.has(c.id))?'<span class="badge taken">Booked for these dates</span>':''}</div><div class="body"><h3>${c.name}</h3><div class="tags">${spec}</div><div class="foot">${foot}</div></div></article>`}).join(''):'<div class="empty">No cars match these filters. Try another type or turn off a filter.</div>';
+    const foot=sale?`<div><div class="price">${fmt(c.price)}</div><div class="total">${c.type} · ${c.seats} seats</div></div><button class="btn" data-v="${c.id}">View</button>`:`<div><div class="price">${fmt(c.price)} <small>/ day</small></div><div class="total">${isTaken?'Not available for these dates':(d?fmt(c.price*d)+' total':'Pick dates')}</div></div><button class="btn" data-v="${c.id}">View</button>`;
+    return `<article class="car"><div class="pic">${pic}<span class="badge">${c.type}</span>${c.images&&c.images.length>1?'<span class="pcount">'+c.images.length+' photos</span>':''}${(!sale&&isTaken)?'<span class="badge taken">Booked for these dates</span>':''}</div><div class="body"><h3>${c.name}</h3><div class="tags">${spec}</div><div class="foot">${foot}</div></div></article>`}).join(''):'<div class="empty">No cars match these filters. Try another type or turn off a filter.</div>';
   $('#moreWrap').innerHTML=total>list.length?`<button class="btn line" id="more">Show more (${total-list.length} more)</button>`:'';
   window.revealScan&&window.revealScan();
 }
@@ -65,7 +66,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 function openView(id){
   const c=CARS.find(x=>String(x.id)===id);if(!c)return;
-  const sale=(c.mode||'rent')==='sale',d=days(),tk=typeof TAKEN!=='undefined'&&TAKEN.has(c.id),lc=typeof CFG!=='undefined'?CFG.locale:'en-KE';
+  const sale=(c.mode||'rent')==='sale',d=days(),tk=TAKEN.has(String(c.id)),lc=typeof CFG!=='undefined'?CFG.locale:'en-KE';
   const imgs=(c.images&&c.images.length)?c.images:(c.img?[c.img]:[]);
   const pic=imgs.length?`<div class="gal"><img class="gimg" id="gimg" src="${imgs[0]}" alt="${c.name}, photo 1 of ${imgs.length}">${imgs.length>1?`<button type="button" class="gnav prev" aria-label="Previous photo">‹</button><button type="button" class="gnav next" aria-label="Next photo">›</button><span class="gcount" id="gcount">1 / ${imgs.length}</span>`:''}</div>${imgs.length>1?`<div class="gthumbs">${imgs.map((u,i)=>`<button type="button" data-g="${i}" aria-label="Show photo ${i+1}"${i?'':' aria-current="true"'}><img src="${u}" alt="" loading="lazy"></button>`).join('')}</div>`:''}`:`<div class="pic" style="border-radius:10px"><svg role="img" aria-label="${c.name}"><use href="#car"/></svg></div>`;
   const spec=sale?[c.year||'',c.km?Number(c.km).toLocaleString(lc)+' km':'',c.fuel||'Petrol',c.gear,c.type,c.seats+' seats'].filter(Boolean).join(' · '):`${c.type} · ${c.seats} seats · ${c.gear}`;
@@ -116,7 +117,7 @@ function openBook(id){
   const c=CARS.find(x=>String(x.id)===id);if(!c)return;
   const d=days(),weeks=Math.ceil(d/7),bond=200,weekly=180,estimate=bond+weeks*weekly;
   if(!d)return openView(id);
-  if(TAKEN.has(c.id))return openView(id);
+  if(TAKEN.has(String(c.id)))return openView(id);
   $('#sheet').innerHTML=`<h2 id="mt">Proceed to booking</h2><p class="specs">${esc(c.name)} · ${$('#from').value} to ${$('#to').value} (${d} days)</p>
   <div class="rows"><div><span>Weekly rental (${weeks} week${weeks===1?'':'s'})</span><b>AUD $${weekly*weeks}</b></div><div><span>Refundable bond</span><b>AUD $${bond}</b></div><div class="t"><span>Estimated initial amount</span><b>AUD $${estimate}</b></div></div>
   <p class="specs">The bond is refundable after the vehicle is returned, subject to the rental agreement. The final amount and any applicable terms will be confirmed before payment.</p>

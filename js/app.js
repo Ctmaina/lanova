@@ -28,6 +28,7 @@ const mp0=minPickup(),first=new Date(mp0.date+'T00:00'),tmr=new Date(first);tmr.
 $('#from').value=mp0.date;$('#from').min=mp0.date;$('#to').value=iso(tmr);$('#to').min=mp0.date;fillTimes();
 const flt={auto:false,cheap:false};
 function days(){if($('#from').value<$('#from').min||!$('#ptime').value)return 0;const a=new Date($('#from').value),b=new Date($('#to').value);const n=Math.round((b-a)/86400000);return isNaN(n)||n<1?0:n}
+const weeklyPrice=c=>c.price*7;
 const WA=CFG.whatsapp;const waLink=t=>'https://wa.me/'+WA+'?text='+encodeURIComponent(t);
 let MODE='rent',TAKEN=new Set();
 async function loadTaken(){TAKEN=new Set();if(DB&&MODE==='rent'&&days()){try{TAKEN=new Set((await api.takenCars($('#from').value,$('#to').value)).map(String))}catch(e){}}render()}
@@ -35,7 +36,7 @@ function setMode(m){MODE=m;document.querySelectorAll('.tab').forEach(b=>b.setAtt
 document.addEventListener('click',e=>{const a=e.target.closest('[data-m]');if(a)setMode(a.dataset.m)});
 let PAGE=12,shown=12,lastSig='';
 function render(){
-  const d=days(),t=$('#type').value,sale=MODE==='sale';
+  const d=days(),weeks=d?Math.ceil(d/7):0,t=$('#type').value,sale=MODE==='sale';
   const q=$('#q').value.trim().toLowerCase();
   const brands=[...new Set(CARS.filter(c=>(c.mode||'rent')===MODE).map(c=>String(c.name).split(' ')[0]))].sort();
   const bs=$('#brand'),bk=MODE+'|'+brands.join(',');
@@ -45,13 +46,13 @@ function render(){
   if(flt.cheap)list=[...list].sort((a,b)=>a.price-b.price);
   const sig=[MODE,t,q,brand,flt.auto,flt.cheap].join('|');if(sig!==lastSig){shown=PAGE;lastSig=sig}
   const total=list.length;list=list.slice(0,shown);
-  $('#summary').textContent=sale?`${total} car${total===1?'':'s'} for sale`:(d?`${total} cars for ${d} day${d>1?'s':''}`:(($('#from').value<$('#from').min||!$('#ptime').value)?'Choose a pickup date and time that has not passed. Earliest available: '+earliestText():'Choose a return date after pickup'));
+  $('#summary').textContent=sale?`${total} car${total===1?'':'s'} for sale`:(d?`${total} cars for ${weeks} week${weeks>1?'s':''} (${d} day${d>1?'s':''})`:(($('#from').value<$('#from').min||!$('#ptime').value)?'Choose a pickup date and time that has not passed. Earliest available: '+earliestText():'Choose a return date after pickup'));
   $('#grid').innerHTML=list.length?list.map(c=>{
-    const isTaken=TAKEN.has(String(c.id));
+    const isTaken=TAKEN.has(String(c.id)),weekly=weeklyPrice(c);
     const pic=c.img?`<img class="cimg" src="${c.img}" alt="${c.name}" loading="lazy" decoding="async">`:`<svg role="img" aria-label="${c.name}"><use href="#car"/></svg>`;
     const LOC=typeof CFG!=='undefined'?CFG.locale:'en-KE',T=a=>a.filter(Boolean).map(x=>`<span class="tag">${x}</span>`).join('');
     const spec=sale?T([c.year,c.km?Number(c.km).toLocaleString(LOC)+' km':'',c.fuel||'Petrol',c.gear]):T([c.seats+' seats',c.gear]);
-    const foot=sale?`<div><div class="price">${fmt(c.price)}</div><div class="total">${c.type} · ${c.seats} seats</div></div><button class="btn" data-v="${c.id}">View</button>`:`<div><div class="price">${fmt(c.price)} <small>/ day</small></div><div class="total">${isTaken?'Not available for these dates':(d?fmt(c.price*d)+' total':'Pick dates')}</div></div><button class="btn" data-v="${c.id}">View</button>`;
+    const foot=sale?`<div><div class="price">${fmt(c.price)}</div><div class="total">${c.type} · ${c.seats} seats</div></div><button class="btn" data-v="${c.id}">View</button>`:`<div><div class="price">${fmt(weekly)} <small>/ week</small></div><div class="total">${isTaken?'Not available for these dates':(d?fmt(weekly*weeks)+' total':'Pick dates')}</div></div><button class="btn" data-v="${c.id}">View</button>`;
     return `<article class="car"><div class="pic">${pic}<span class="badge">${c.type}</span>${c.images&&c.images.length>1?'<span class="pcount">'+c.images.length+' photos</span>':''}${(!sale&&isTaken)?'<span class="badge taken">Booked for these dates</span>':''}</div><div class="body"><h3>${c.name}</h3><div class="tags">${spec}</div><div class="foot">${foot}</div></div></article>`}).join(''):'<div class="empty">No cars match these filters. Try another type or turn off a filter.</div>';
   $('#moreWrap').innerHTML=total>list.length?`<button class="btn line" id="more">Show more (${total-list.length} more)</button>`:'';
   window.revealScan&&window.revealScan();
@@ -66,7 +67,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 function openView(id){
   const c=CARS.find(x=>String(x.id)===id);if(!c)return;
-  const sale=(c.mode||'rent')==='sale',d=days(),tk=TAKEN.has(String(c.id)),lc=typeof CFG!=='undefined'?CFG.locale:'en-KE';
+  const sale=(c.mode||'rent')==='sale',d=days(),weeks=d?Math.ceil(d/7):0,weekly=weeklyPrice(c),tk=TAKEN.has(String(c.id)),lc=typeof CFG!=='undefined'?CFG.locale:'en-KE';
   const imgs=(c.images&&c.images.length)?c.images:(c.img?[c.img]:[]);
   const pic=imgs.length?`<div class="gal"><img class="gimg" id="gimg" src="${imgs[0]}" alt="${c.name}, photo 1 of ${imgs.length}">${imgs.length>1?`<button type="button" class="gnav prev" aria-label="Previous photo">‹</button><button type="button" class="gnav next" aria-label="Next photo">›</button><span class="gcount" id="gcount">1 / ${imgs.length}</span>`:''}</div>${imgs.length>1?`<div class="gthumbs">${imgs.map((u,i)=>`<button type="button" data-g="${i}" aria-label="Show photo ${i+1}"${i?'':' aria-current="true"'}><img src="${u}" alt="" loading="lazy"></button>`).join('')}</div>`:''}`:`<div class="pic" style="border-radius:10px"><svg role="img" aria-label="${c.name}"><use href="#car"/></svg></div>`;
   const spec=sale?[c.year||'',c.km?Number(c.km).toLocaleString(lc)+' km':'',c.fuel||'Petrol',c.gear,c.type,c.seats+' seats'].filter(Boolean).join(' · '):`${c.type} · ${c.seats} seats · ${c.gear}`;
@@ -75,8 +76,8 @@ function openView(id){
   else{
     if(!d){ok=false;note='Choose valid pickup and return dates in the search first.'}
     else if(tk){ok=false;note='This vehicle is not available for those dates. Try other dates.'}
-    rows=`<div><span>${fmt(c.price)} per day</span><span>${d?d+' day'+(d>1?'s':''):'—'}</span></div>`+(d?`<div><span>Pickup time</span><span>${$('#from').value} at ${lab($('#ptime').value)}</span></div><div><span>Return</span><span>${$('#to').value}</span></div><div class="t"><span>Estimated total</span><span>${fmt(c.price*d)}</span></div>`:'');
-    msg=`Hi Lanova, I’d like to book the ${c.name} from ${$('#from').value} at ${lab($('#ptime').value)} to ${$('#to').value} (${d} day${d>1?'s':''}, ${fmt(c.price*d)}).`;
+    rows=`<div><span>${fmt(weekly)} per week</span><span>${d?weeks+' week'+(weeks>1?'s':'')+' ('+d+' day'+(d>1?'s':'')+')':'—'}</span></div>`+(d?`<div><span>Pickup time</span><span>${$('#from').value} at ${lab($('#ptime').value)}</span></div><div><span>Return</span><span>${$('#to').value}</span></div><div class="t"><span>Estimated rental total</span><span>${fmt(weekly*weeks)}</span></div>`:'');
+    msg=`Hi Lanova, I’d like to book the ${c.name} from ${$('#from').value} at ${lab($('#ptime').value)} to ${$('#to').value} (${weeks} week${weeks>1?'s':''}, ${fmt(weekly*weeks)}).`;
   }
   $('#sheet').innerHTML=`<h2 id="mt">${c.name}</h2>${pic}<p class="specs">${spec}</p><div class="rows">${rows}</div>${note?`<p class="err" role="alert">${note}</p>`:''}<p class="specs">${sale?'Tap below to message us on WhatsApp about this car.':'Tap below to send your booking request on WhatsApp. We’ll confirm availability and the next steps there.'}</p><div class="actions"><button class="btn ghost" id="x">Close</button><a class="btn line" href="tel:${PH}">Call now</a>${sale?`<a class="btn" style="background:#25D366;color:#0B2A17" target="_blank" rel="noopener" href="${waLink(msg)}">Enquire on WhatsApp</a>`:(ok?`<button class="btn" id="proceedBooking">Proceed to Booking</button>`:'<button class="btn" disabled>Proceed to Booking</button>')}</div>`;
   $('#modal').classList.add('open');$('#x').onclick=close;
@@ -115,11 +116,11 @@ function openEnquiry(id){
 }
 function openBook(id){
   const c=CARS.find(x=>String(x.id)===id);if(!c)return;
-  const d=days(),rentalTotal=c.price*d,bond=200,estimate=rentalTotal+bond,weeks=Math.ceil(d/7);
+  const d=days(),weeks=Math.ceil(d/7),weekly=weeklyPrice(c),bond=200,rentalTotal=weekly*weeks,estimate=rentalTotal+bond;
   if(!d)return openView(id);
   if(TAKEN.has(String(c.id)))return openView(id);
-  $('#sheet').innerHTML=`<h2 id="mt">Proceed to booking</h2><p class="specs">${esc(c.name)} · ${$('#from').value} to ${$('#to').value} (${d} day${d===1?'':'s'})</p>
-  <div class="rows"><div><span>${fmt(c.price)} per day × ${d} day${d===1?'':'s'}</span><b>${fmt(rentalTotal)}</b></div><div><span>Refundable bond</span><b>${fmt(bond)}</b></div><div class="t"><span>Estimated total (incl. bond)</span><b>${fmt(estimate)}</b></div></div>
+  $('#sheet').innerHTML=`<h2 id="mt">Proceed to booking</h2><p class="specs">${esc(c.name)} · ${$('#from').value} to ${$('#to').value} (${weeks} week${weeks===1?'':'s'}, ${d} day${d===1?'':'s'})</p>
+  <div class="rows"><div><span>Weekly rental (${fmt(weekly)} × ${weeks} week${weeks===1?'':'s'})</span><b>${fmt(rentalTotal)}</b></div><div><span>Refundable bond</span><b>${fmt(bond)}</b></div><div class="t"><span>Estimated initial amount</span><b>${fmt(estimate)}</b></div></div>
   <p class="specs">The bond is refundable after the vehicle is returned, subject to the rental agreement. The final amount and any applicable terms will be confirmed before payment.</p>
   <div class="booking-fields">
   <label>First name <input id="bk_first" autocomplete="given-name" required></label><label>Middle name(s) <input id="bk_middle" autocomplete="additional-name"></label><label>Last name <input id="bk_last" autocomplete="family-name" required></label>
@@ -165,7 +166,7 @@ function openBook(id){
       const ref='LN-'+Math.random().toString(36).slice(2,8).toUpperCase();
       const licensePath=await api.uploadLicence(file,ref);
       const fullName=[first,val('middle'),last].filter(Boolean).join(' ');
-      const rec={ref,car:c.name,carId:String(c.id),from:$('#from').value,pickupTime:$('#ptime').value,to:$('#to').value,days:d,total:estimate,price:c.price,name:fullName,phone,email,street:val('street'),suburb:val('suburb'),state:val('state'),postcode,dlNumber:val('dl'),cardNumber,licensePath,bond,weeklyRate:c.price*7,weeks,kind:'booking'};
+      const rec={ref,car:c.name,carId:String(c.id),from:$('#from').value,pickupTime:$('#ptime').value,to:$('#to').value,days:d,total:estimate,price:weekly,name:fullName,phone,email,street:val('street'),suburb:val('suburb'),state:val('state'),postcode,dlNumber:val('dl'),cardNumber,licensePath,bond,weeklyRate:weekly,weeks,kind:'booking'};
       await saveBooking(rec);
       $('#sheet').innerHTML=`<h2>Booking request received</h2><div class="ref">${ref}</div><p>Thank you, ${esc(fullName)}. Your request for the ${esc(c.name)} has been submitted. It is <b>pending owner review</b> and is not yet confirmed.</p><p class="specs">LANOVA will review your details and email your rental agreement for e-signing. A payment link will only be sent after the contract is signed.</p><div class="actions"><button class="btn" id="d">Done</button></div>`;$('#d').onclick=close;
     }catch(err){btn.disabled=false;btn.textContent='Submit booking request';$('#err').textContent=err&&err.message?`Could not submit: ${err.message}`:'We could not submit the request. Please try again or contact LANOVA.'}

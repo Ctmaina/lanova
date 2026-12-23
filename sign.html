@@ -3,144 +3,374 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign Rental Agreement — Lanova Pty Ltd</title>
+  <title>Lanova Car Rental Agreement</title>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; background: #14110A; color: #F5F2EB; padding: 20px; }
-    .card { max-width: 640px; margin: 0 auto; background: #1E1A11; border: 1px solid #3A3222; border-radius: 12px; padding: 24px; }
-    h1 { margin-top: 0; color: #E8B13A; font-size: 1.4rem; }
-    .details { background: #14110A; border: 1px solid #2E271A; border-radius: 8px; padding: 14px; font-size: 0.92rem; line-height: 1.6; margin-bottom: 18px; }
-    label { display: block; margin: 14px 0 6px; font-weight: 600; font-size: 0.9rem; }
-    input[type="text"] { width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid #3A3222; background: #14110A; color: #fff; font-size: 1rem; }
-    canvas { width: 100%; height: 180px; background: #fff; border-radius: 8px; cursor: crosshair; touch-action: none; display: block; }
-    .row { display: flex; gap: 10px; margin-top: 12px; }
-    button { padding: 12px 18px; border-radius: 8px; border: none; font-weight: 700; cursor: pointer; font-size: 0.95rem; }
-    .btn-primary { background: #E8B13A; color: #14110A; flex: 1; }
-    .btn-secondary { background: #2E271A; color: #F5F2EB; }
+    :root {
+      --bg: #0f1115;
+      --paper: #ffffff;
+      --ink: #1a1a1a;
+      --muted: #5a5f6a;
+      --accent: #e8b13a;
+      --accent-dark: #c99422;
+      --border: #dcdfe4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 24px 16px 48px;
+      font-family: "Georgia", "Times New Roman", serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    .status-card {
+      background: #181b22;
+      color: #f3f4f6;
+      padding: 32px 24px;
+      border-radius: 12px;
+      text-align: center;
+      font-family: system-ui, -apple-system, sans-serif;
+      border: 1px solid #2b303c;
+    }
+    .status-card h2 { margin: 0 0 10px; color: var(--accent); }
+    .paper {
+      background: var(--paper);
+      padding: 48px 52px;
+      border-radius: 6px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
+      border-top: 6px solid var(--accent);
+    }
+    @media (max-width: 640px) {
+      .paper { padding: 28px 20px; }
+    }
+    .letterhead {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 18px;
+      margin-bottom: 26px;
+    }
+    .letterhead h1 {
+      margin: 0;
+      font-size: 24px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .letterhead .sub {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .ref-badge {
+      font-family: ui-monospace, SFMono-Regular, monospace;
+      font-size: 12px;
+      background: #f3f4f6;
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .doc-title {
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin: 18px 0 22px;
+    }
+    .details-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 18px 0 26px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+    }
+    .details-table th, .details-table td {
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      text-align: left;
+    }
+    .details-table th {
+      background: #f8f9fb;
+      width: 32%;
+      color: #374151;
+      font-weight: 600;
+    }
+    .clause {
+      margin-bottom: 16px;
+      font-size: 14.5px;
+    }
+    .clause strong {
+      text-transform: uppercase;
+      font-size: 13px;
+      letter-spacing: 0.03em;
+    }
+    .signature-section {
+      margin-top: 32px;
+      padding-top: 22px;
+      border-top: 2px solid var(--ink);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .sig-box {
+      margin-top: 10px;
+      border: 1.5px dashed #9ca3af;
+      border-radius: 6px;
+      background: #fafafa;
+      position: relative;
+    }
+    canvas#sigPad {
+      width: 100%;
+      height: 180px;
+      display: block;
+      cursor: crosshair;
+      touch-action: none;
+    }
+    .sig-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 8px;
+    }
+    .btn-link {
+      background: none;
+      border: none;
+      color: #4b5563;
+      text-decoration: underline;
+      cursor: pointer;
+      font-size: 13px;
+      padding: 0;
+    }
+    .consent {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      margin: 20px 0;
+      font-size: 13.5px;
+      color: #374151;
+    }
+    .btn-primary {
+      width: 100%;
+      padding: 14px 20px;
+      background: var(--accent);
+      color: #14110a;
+      border: none;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--accent-dark); }
     .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-    .msg { margin-top: 14px; padding: 12px; border-radius: 8px; font-size: 0.9rem; display: none; }
-    .msg.error { display: block; background: #3D1919; border: 1px solid #A83232; color: #FFB3B3; }
-    .msg.success { display: block; background: #183622; border: 1px solid #2D8A4E; color: #B8F5CC; }
-    code { word-break: break-all; font-size: 0.8rem; }
+    .error-msg {
+      color: #b91c1c;
+      font-size: 13.5px;
+      margin-top: 10px;
+    }
+    .doc-footer {
+      margin-top: 18px;
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      color: #9ca3af;
+    }
+    .hidden { display: none; }
   </style>
 </head>
 <body>
-  <div class="card">
-    <h1>Lanova Rental Agreement</h1>
-    <div id="statusMsg" class="msg"></div>
-    <div id="content" style="display:none;">
-      <div id="bookingDetails" class="details"></div>
+  <div class="container">
+    <div id="loading" class="status-card">
+      <h2>Loading Agreement...</h2>
+      <p>Verifying your secure signing link.</p>
+    </div>
 
-      <label for="agreedName">Full Legal Name (confirms agreement)</label>
-      <input type="text" id="agreedName" placeholder="Type your full name" />
+    <div id="errorCard" class="status-card hidden">
+      <h2>Unable to Load Agreement</h2>
+      <p id="errorText"></p>
+    </div>
 
-      <label>Draw Your Signature</label>
-      <canvas id="sigCanvas" width="580" height="180"></canvas>
+    <div id="successCard" class="status-card hidden">
+      <h2>Agreement Signed &amp; Sealed</h2>
+      <p>Thank you. A downloadable PDF copy of your signed rental agreement has been sent to your email address.</p>
+      <p id="paymentNotice" style="margin-top:16px;"></p>
+      <div class="doc-footer" id="docVerify"></div>
+    </div>
 
-      <div class="row">
-        <button type="button" class="btn-secondary" id="clearBtn">Clear</button>
-        <button type="button" class="btn-primary" id="signBtn">Sign &amp; Proceed to Payment</button>
+    <div id="contractPaper" class="paper hidden">
+      <div class="letterhead">
+        <div>
+          <h1>Lanova Pty Ltd</h1>
+          <div class="sub">Vehicle Rental &amp; Fleet Services</div>
+        </div>
+        <div class="ref-badge" id="bRef">REF: —</div>
+      </div>
+
+      <div class="doc-title">Vehicle Rental Agreement</div>
+
+      <p style="font-size:14.5px;">
+        This Vehicle Rental Agreement (“Agreement”) is entered into on
+        <span id="todayDate">—</span> between <strong>Lanova Pty Ltd</strong> (“Owner”) and the
+        undersigned customer (“Renter”) listed below.
+      </p>
+
+      <table class="details-table">
+        <tr><th>Renter Name</th><td id="bName">—</td></tr>
+        <tr><th>Email Address</th><td id="bEmail">—</td></tr>
+        <tr><th>Phone</th><td id="bPhone">—</td></tr>
+        <tr><th>Vehicle</th><td id="bVehicle">—</td></tr>
+        <tr><th>Pickup / Return Dates</th><td id="bDates">—</td></tr>
+        <tr><th>Total Rental Fee</th><td id="bTotal">—</td></tr>
+      </table>
+
+      <div class="clause">
+        <strong>1. Use of Vehicle.</strong> The Renter agrees to operate the vehicle strictly in accordance with all applicable traffic laws and solely for lawful personal or authorized business purposes. Subleasing, racing, off-road use, or driving under the influence is strictly prohibited.
+      </div>
+      <div class="clause">
+        <strong>2. Condition &amp; Return.</strong> The Renter acknowledges receiving the vehicle in good mechanical and cosmetic condition and agrees to return it on the agreed date and time in the same condition, subject to normal wear and tear. Late returns may incur additional daily charges.
+      </div>
+      <div class="clause">
+        <strong>3. Insurance, Damage &amp; Liability.</strong> The Renter is responsible for any damage, theft, loss, traffic fines, or tolls incurred during the rental period, subject to any selected coverage terms. Accidents or damage must be reported to the Owner immediately.
+      </div>
+      <div class="clause">
+        <strong>4. Payment &amp; Electronic Execution.</strong> A payment link will be issued only upon execution of this Agreement. By signing below, the Renter consents to electronic execution and agrees that this sealed agreement and its cryptographic hash constitute a binding record.
+      </div>
+
+      <div class="signature-section">
+        <div style="font-weight:600;font-size:14px;">Renter Electronic Signature</div>
+        <div class="sig-box">
+          <canvas id="sigPad" width="700" height="180"></canvas>
+        </div>
+        <div class="sig-actions">
+          <span style="font-size:12px;color:#6b7280;">Sign inside the box using your mouse or finger.</span>
+          <button type="button" class="btn-link" id="clearSig">Clear Signature</button>
+        </div>
+
+        <label class="consent">
+          <input type="checkbox" id="agreeCheck" />
+          <span>I have read and agree to all terms and conditions of this Vehicle Rental Agreement and confirm that my electronic signature carries the same legal effect as a handwritten signature.</span>
+        </label>
+
+        <button type="button" class="btn-primary" id="submitBtn">Sign &amp; Seal Agreement</button>
+        <div id="formError" class="error-msg hidden"></div>
       </div>
     </div>
   </div>
 
   <script>
-    const FUNCTION_URL = "https://xlyjdsmbnufrtslrifdt.supabase.co/functions/v1/sign-contract";
-    const token = new URLSearchParams(window.location.search).get("token");
-    const statusMsg = document.getElementById("statusMsg");
-    const content = document.getElementById("content");
-    const canvas = document.getElementById("sigCanvas");
-    const ctx = canvas.getContext("2d");
-    let drawing = false;
-    let hasSigned = false;
+    const SUPABASE_URL = "https://xlyjdsmbnufrtslrifdt.supabase.co";
+    const FN_URL = `${SUPABASE_URL}/functions/v1/sign-contract`;
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("token");
 
-    function showMsg(text, type) {
-      statusMsg.className = "msg " + type;
-      statusMsg.innerHTML = text;
+    const $ = (id) => document.getElementById(id);
+
+    function showError(msg) {
+      $("loading").classList.add("hidden");
+      $("contractPaper").classList.add("hidden");
+      $("errorText").textContent = msg;
+      $("errorCard").classList.remove("hidden");
     }
 
-    function getPos(e) {
-      const rect = canvas.getBoundingClientRect();
-      const touch = e.touches ? e.touches[0] : e;
-      return {
-        x: (touch.clientX - rect.left) * (canvas.width / rect.width),
-        y: (touch.clientY - rect.top) * (canvas.height / rect.height),
-      };
-    }
-
-    canvas.addEventListener("mousedown", (e) => { drawing = true; hasSigned = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
-    canvas.addEventListener("mousemove", (e) => { if (!drawing) return; const p = getPos(e); ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.strokeStyle = "#14110A"; ctx.lineTo(p.x, p.y); ctx.stroke(); });
-    window.addEventListener("mouseup", () => drawing = false);
-
-    canvas.addEventListener("touchstart", (e) => { e.preventDefault(); drawing = true; hasSigned = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); }, { passive: false });
-    canvas.addEventListener("touchmove", (e) => { e.preventDefault(); if (!drawing) return; const p = getPos(e); ctx.lineWidth = 2.5; ctx.lineCap = "round"; ctx.strokeStyle = "#14110A"; ctx.lineTo(p.x, p.y); ctx.stroke(); }, { passive: false });
-    window.addEventListener("touchend", () => drawing = false);
-
-    document.getElementById("clearBtn").addEventListener("click", () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      hasSigned = false;
-    });
-
-    async function loadContract() {
-      if (!token) return showMsg("Missing signing token in URL.", "error");
+    async function loadBooking() {
+      if (!token) return showError("Missing signing token in URL.");
       try {
-        const res = await fetch(`${FUNCTION_URL}?token=${encodeURIComponent(token)}`);
+        const res = await fetch(`${FN_URL}?token=${encodeURIComponent(token)}`);
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Unable to load contract");
+        if (!res.ok) return showError(data.error || "Invalid or expired signing link.");
 
-        const b = data.booking;
-        if (b.status !== "contract_sent") {
-          showMsg(`This contract has already been signed.<br>SHA-256 Hash: <code>${b.contract_hash || "N/A"}</code>`, "success");
-          return;
-        }
+        const b = data.booking || data;
+        $("bRef").textContent = `REF: ${b.ref || "—"}`;
+        $("todayDate").textContent = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+        $("bName").textContent = b.name || "—";
+        $("bEmail").textContent = b.email || "—";
+        $("bPhone").textContent = b.phone || "—";
+        $("bVehicle").textContent = b.vehicle || b.car || "—";
+        $("bDates").textContent = (b.pickup_date || b.start_date || "—") + " → " + (b.return_date || b.end_date || "—");
+        $("bTotal").textContent = b.total_amount || b.total || "—";
 
-        const total = Number(b.bond || 0) + Number(b.weekly_rate || 0) * Number(b.weeks || 1);
-        document.getElementById("bookingDetails").innerHTML = `
-          <strong>Ref:</strong> ${b.ref}<br>
-          <strong>Hirer:</strong> ${b.name} (${b.email})<br>
-          <strong>Address:</strong> ${b.street}, ${b.suburb} ${b.state} ${b.postcode}<br>
-          <strong>Driver's Licence:</strong> ${b.dl_number} | <strong>Card:</strong> ${b.card_number || "N/A"}<br>
-          <strong>Dates:</strong> ${b.from_date} (${b.pickup_time || ""}) to ${b.to_date}<br>
-          <strong>Total Due (incl. refundable bond):</strong> AUD $${total}
-        `;
-        content.style.display = "block";
-      } catch (err) {
-        showMsg(err.message, "error");
+        $("loading").classList.add("hidden");
+        $("contractPaper").classList.remove("hidden");
+        initCanvas();
+      } catch (e) {
+        showError("Network error while loading the agreement. Please try again.");
       }
     }
 
-    document.getElementById("signBtn").addEventListener("click", async () => {
-      const agreedName = document.getElementById("agreedName").value.trim();
-      if (!agreedName) return showMsg("Please enter your full legal name.", "error");
-      if (!hasSigned) return showMsg("Please draw your signature first.", "error");
+    let drawing = false, hasSigned = false, ctx, canvas;
+    function initCanvas() {
+      canvas = $("sigPad");
+      ctx = canvas.getContext("2d");
+      ctx.lineWidth = 2.4;
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#111827";
 
-      const btn = document.getElementById("signBtn");
-      btn.disabled = true;
-      btn.textContent = "Sealing Signature...";
+      const getPos = (e) => {
+        const r = canvas.getBoundingClientRect();
+        const t = e.touches ? e.touches[0] : e;
+        return {
+          x: (t.clientX - r.left) * (canvas.width / r.width),
+          y: (t.clientY - r.top) * (canvas.height / r.height),
+        };
+      };
+
+      const start = (e) => { e.preventDefault(); drawing = true; hasSigned = true; const p = getPos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); };
+      const move = (e) => { if (!drawing) return; e.preventDefault(); const p = getPos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); };
+      const end = () => { drawing = false; };
+
+      canvas.addEventListener("mousedown", start);
+      canvas.addEventListener("mousemove", move);
+      window.addEventListener("mouseup", end);
+      canvas.addEventListener("touchstart", start, { passive: false });
+      canvas.addEventListener("touchmove", move, { passive: false });
+      canvas.addEventListener("touchend", end);
+
+      $("clearSig").addEventListener("click", () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        hasSigned = false;
+      });
+    }
+
+    $("submitBtn").addEventListener("click", async () => {
+      const formErr = $("formError");
+      formErr.classList.add("hidden");
+      if (!hasSigned) { formErr.textContent = "Please draw your signature before submitting."; formErr.classList.remove("hidden"); return; }
+      if (!$("agreeCheck").checked) { formErr.textContent = "Please check the consent box to proceed."; formErr.classList.remove("hidden"); return; }
+
+      $("submitBtn").disabled = true;
+      $("submitBtn").textContent = "Sealing & Generating PDF...";
 
       try {
-        const res = await fetch(FUNCTION_URL, {
+        const signatureDataUrl = canvas.toDataURL("image/png");
+        const res = await fetch(FN_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            token,
-            agreedName,
-            signatureData: canvas.toDataURL("image/png"),
-          }),
+          body: JSON.stringify({ token, signature: signatureDataUrl }),
         });
         const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Signing failed");
+        if (!res.ok) throw new Error(data.error || "Failed to submit signature.");
 
-        showMsg(`Contract signed &amp; locked!<br>SHA-256: <code>${data.contractHash}</code><br>Redirecting to payment...`, "success");
-        setTimeout(() => { window.location.href = data.paymentUrl; }, 1800);
+        $("contractPaper").classList.add("hidden");
+        if (data.paymentUrl) {
+          $("paymentNotice").innerHTML = `<a href="${data.paymentUrl}" style="display:inline-block;padding:12px 22px;background:#e8b13a;color:#14110a;text-decoration:none;border-radius:8px;font-weight:700;">Proceed to Payment</a>`;
+        }
+        if (data.contractHash) {
+          const shortHash = `${data.contractHash.slice(0, 6)}...${data.contractHash.slice(-6)}`;
+          $("docVerify").textContent = `Document Verification ID: ${shortHash}`;
+        }
+        $("successCard").classList.remove("hidden");
       } catch (err) {
-        showMsg(err.message, "error");
-        btn.disabled = false;
-        btn.textContent = "Sign & Proceed to Payment";
+        formErr.textContent = err.message;
+        formErr.classList.remove("hidden");
+        $("submitBtn").disabled = false;
+        $("submitBtn").textContent = "Sign & Seal Agreement";
       }
     });
 
-    loadContract();
+    loadBooking();
   </script>
 </body>
 </html>

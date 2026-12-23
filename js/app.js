@@ -115,11 +115,11 @@ function openEnquiry(id){
 }
 function openBook(id){
   const c=CARS.find(x=>String(x.id)===id);if(!c)return;
-  const d=days(),weeks=Math.ceil(d/7),bond=200,weekly=180,estimate=bond+weeks*weekly;
+  const d=days(),rentalTotal=c.price*d,bond=200,estimate=rentalTotal+bond,weeks=Math.ceil(d/7);
   if(!d)return openView(id);
   if(TAKEN.has(String(c.id)))return openView(id);
-  $('#sheet').innerHTML=`<h2 id="mt">Proceed to booking</h2><p class="specs">${esc(c.name)} · ${$('#from').value} to ${$('#to').value} (${d} days)</p>
-  <div class="rows"><div><span>Weekly rental (${weeks} week${weeks===1?'':'s'})</span><b>AUD $${weekly*weeks}</b></div><div><span>Refundable bond</span><b>AUD $${bond}</b></div><div class="t"><span>Estimated initial amount</span><b>AUD $${estimate}</b></div></div>
+  $('#sheet').innerHTML=`<h2 id="mt">Proceed to booking</h2><p class="specs">${esc(c.name)} · ${$('#from').value} to ${$('#to').value} (${d} day${d===1?'':'s'})</p>
+  <div class="rows"><div><span>${fmt(c.price)} per day × ${d} day${d===1?'':'s'}</span><b>${fmt(rentalTotal)}</b></div><div><span>Refundable bond</span><b>${fmt(bond)}</b></div><div class="t"><span>Estimated total (incl. bond)</span><b>${fmt(estimate)}</b></div></div>
   <p class="specs">The bond is refundable after the vehicle is returned, subject to the rental agreement. The final amount and any applicable terms will be confirmed before payment.</p>
   <div class="booking-fields">
   <label>First name <input id="bk_first" autocomplete="given-name" required></label><label>Middle name(s) <input id="bk_middle" autocomplete="additional-name"></label><label>Last name <input id="bk_last" autocomplete="family-name" required></label>
@@ -165,7 +165,7 @@ function openBook(id){
       const ref='LN-'+Math.random().toString(36).slice(2,8).toUpperCase();
       const licensePath=await api.uploadLicence(file,ref);
       const fullName=[first,val('middle'),last].filter(Boolean).join(' ');
-      const rec={ref,car:c.name,carId:String(c.id),from:$('#from').value,pickupTime:$('#ptime').value,to:$('#to').value,days:d,total:estimate,price:weekly,name:fullName,phone,email,street:val('street'),suburb:val('suburb'),state:val('state'),postcode,dlNumber:val('dl'),cardNumber,licensePath,bond,weeklyRate:weekly,weeks,kind:'booking'};
+      const rec={ref,car:c.name,carId:String(c.id),from:$('#from').value,pickupTime:$('#ptime').value,to:$('#to').value,days:d,total:estimate,price:c.price,name:fullName,phone,email,street:val('street'),suburb:val('suburb'),state:val('state'),postcode,dlNumber:val('dl'),cardNumber,licensePath,bond,weeklyRate:c.price*7,weeks,kind:'booking'};
       await saveBooking(rec);
       $('#sheet').innerHTML=`<h2>Booking request received</h2><div class="ref">${ref}</div><p>Thank you, ${esc(fullName)}. Your request for the ${esc(c.name)} has been submitted. It is <b>pending owner review</b> and is not yet confirmed.</p><p class="specs">LANOVA will review your details and email your rental agreement for e-signing. A payment link will only be sent after the contract is signed.</p><div class="actions"><button class="btn" id="d">Done</button></div>`;$('#d').onclick=close;
     }catch(err){btn.disabled=false;btn.textContent='Submit booking request';$('#err').textContent=err&&err.message?`Could not submit: ${err.message}`:'We could not submit the request. Please try again or contact LANOVA.'}
@@ -197,12 +197,12 @@ function bkRow(b,hist){
   const statusLabel=esc(String(b.status||'pending').replace(/_/g,' '));
   const btn=hist
     ? `<button class="btn line" data-b="del" data-id="${esc(b.id)}">${bkArm===b.id?'Click again to delete':'Delete'}</button>`
-    : `${b.status==='pending'?`<button class="btn" data-b="approve" data-id="${esc(b.id)}">Approve &amp; send contract</button>`:''} <button class="btn line" data-b="done" data-id="${esc(b.id)}">${enq?'Mark handled':'Mark completed'}</button> <button class="btn line" data-b="cancel" data-id="${esc(b.id)}">${enq?'Dismiss':'Reject / cancel'}</button>`;
+    : `${b.status==='pending'?`<button class="btn" data-b="approve" data-id="${esc(b.id)}">Approve &amp; send contract</button>`:''} ${['approved','contract_sent','signed','paid','rented'].includes(b.status)?`<a class="btn line" href="inspection.html?ref=${encodeURIComponent(b.ref)}" target="_blank" rel="noopener">Return inspection</a>`:''} <button class="btn line" data-b="done" data-id="${esc(b.id)}">${enq?'Mark handled':'Mark completed'}</button> <button class="btn line" data-b="cancel" data-id="${esc(b.id)}">${enq?'Dismiss':'Reject / cancel'}</button>`;
   return `<div class="row"><span><b>${esc(b.ref)}</b> · ${esc(b.car)} · <b>${statusLabel}</b> <small>${det}</small></span><span>${esc(b.name)} · <a href="tel:${esc(String(b.phone).replace(/\D/g,''))}">${esc(b.phone)}</a>${b.email?' · '+esc(b.email):''}${b.street?' · '+esc([b.street,b.suburb,b.state,b.postcode].filter(Boolean).join(', ')):''}${b.dlNumber?' · DL: '+esc(b.dlNumber):''}${b.cardNumber?' · Card: '+esc(b.cardNumber):''} · ${fmt(+b.total||+b.price||0)} ${b.licencePath?`<button class="btn line" data-b="licence" data-id="${esc(b.id)}">View licence</button>`:''} ${btn}</span></div>`;
 }
 function bkDraw(){
   const wasOpen=$('#blist details')&&$('#blist details').open;
-  const activeStatuses=['pending','approved','contract_sent','contract_signed','payment_link_sent','paid_confirmed','confirmed'];
+  const activeStatuses=['pending','approved','contract_sent','signed','contract_signed','payment_link_sent','paid_confirmed','confirmed'];
   const act=BK.filter(b=>activeStatuses.includes(b.status)),his=BK.filter(b=>!activeStatuses.includes(b.status));
   $('#blist').innerHTML=(act.length?act.map(b=>bkRow(b,false)).join(''):'<p class="specs">No active bookings or enquiries.</p>')+(his.length?`<details style="margin-top:18px"${wasOpen?' open':''}><summary>Completed and cancelled (${his.length})</summary>${his.map(b=>bkRow(b,true)).join('')}<p><button class="btn line" data-b="clear">${bkArm==='all'?'Click again to delete all':'Clear all history'}</button></p></details>`:'');
 }

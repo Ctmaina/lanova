@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lanova Pty Ltd | Car Rental &amp; Sales in Hampton Park</title>
-<meta name="description" content="Rent or buy a car with Lanova Pty Ltd in Hampton Park. Browse vehicles, choose your dates and continue on WhatsApp or call 0425 298 365.">
+<meta name="description" content="Rent or buy a car with Lanova Pty Ltd in Hampton Park. Browse vehicles, choose your pickup date and continue on WhatsApp or call 0425 298 365.">
 <meta name="theme-color" content="#0E1114">
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" href="images/favicon.png" type="image/png" sizes="512x512">
@@ -13,7 +13,7 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lanova Pty Ltd">
 <meta property="og:title" content="Lanova Pty Ltd | Car Rental &amp; Sales in Hampton Park">
-<meta property="og:description" content="Rent or buy a car with Lanova Pty Ltd in Hampton Park. Browse vehicles, choose your dates and continue on WhatsApp or call 0425 298 365.">
+<meta property="og:description" content="Rent or buy a car with Lanova Pty Ltd in Hampton Park. Browse vehicles, choose your pickup date and continue on WhatsApp or call 0425 298 365.">
 <meta property="og:url" content="https://ctmaina.github.io/lanova/">
 <meta property="og:image" content="https://ctmaina.github.io/lanova/images/og.jpg">
 <meta property="og:image:width" content="1200">
@@ -36,7 +36,7 @@
   <div class="wrap">
     <p class="kicker">Car rental &amp; sales · Hampton Park</p>
     <h1>Rent or buy your next car.</h1>
-    <p class="lead">Rent by the day with clear prices, or browse quality cars for sale. Choose what you need and we’ll take it from there.</p>
+    <p class="lead">Rent by the week with clear prices, or browse quality cars for sale. Choose what you need and we’ll take it from there.</p>
     <div class="ctas"><a class="btn" href="#fleet" data-m="rent">Rent a car</a><a class="btn line" href="#fleet" data-m="sale">Buy a car</a></div>
     <div class="hero-about"><p>Lanova Pty Ltd is a local car rental and sales company based in Hampton Park.</p><a href="#about">More about us</a></div>
   </div>
@@ -48,7 +48,7 @@
     <div class="head"><p class="kicker">THE LANOVA COLLECTION</p><h2>Find the right car for your journey.</h2><p>Browse available vehicles, compare the essentials and choose the option that suits your plans.</p></div>
     <div class="cars-points">
       <div><span class="point-no">01</span><strong>Choose your drive</strong><small>Explore vehicles by type and availability.</small></div>
-      <div><span class="point-no">02</span><strong>Compare with ease</strong><small>Review pricing and key vehicle details.</small></div>
+      <div><span class="point-no">02</span><strong>Compare with ease</strong><small>Review weekly pricing and key vehicle details.</small></div>
       <div><span class="point-no">03</span><strong>Make an enquiry</strong><small>Send your request directly to our team.</small></div>
     </div>
   </div>
@@ -56,7 +56,6 @@
   <form class="search" id="search" onsubmit="return false">
     <label class="rentonly">Pickup date <input type="date" id="from"></label>
     <label class="rentonly">Pickup time <select id="ptime"></select></label>
-    <label class="rentonly">Return date <input type="date" id="to"></label>
     <label>Car type
       <select id="type"><option value="All">All types</option><option>Economy</option><option>SUV</option><option>Van</option><option>Premium</option></select></label>
   </form>
@@ -93,7 +92,7 @@
     <label>Type <select id="a_type"><option>Economy</option><option>SUV</option><option>Van</option><option>Premium</option></select></label>
     <label>Seats <input id="a_seats" type="number" min="1" max="60" value="5"></label>
     <label>Gearbox <select id="a_gear"><option>Automatic</option><option>Manual</option></select></label>
-    <label><span id="a_plabel">Price per day (KES)</span> <input id="a_price" type="number" min="0" step="100"></label>
+    <label><span id="a_plabel">Price per week (AUD)</span> <input id="a_price" type="number" min="0" step="10"></label>
     <label class="saleonly">Year <input id="a_year" type="number" min="1980" max="2030"></label>
     <label class="saleonly">Mileage (km) <input id="a_km" type="number" min="0" step="1000"></label>
     <label class="saleonly">Fuel <select id="a_fuel"><option>Petrol</option><option>Diesel</option><option>Hybrid</option><option>Electric</option></select></label>
@@ -108,12 +107,12 @@
   <h3 class="sub">Bookings and enquiries</h3><div id="blist"></div>
 </div></section>
 <section class="block" data-view="home"><div class="wrap">
-  <div class="head"><h2>How renting works</h2><p>From booking to return, we keep it straightforward. Buying a car? Tap View on any car for sale, then proceed to Booking.</p></div>
+  <div class="head"><h2>How renting works</h2><p>From booking to pickup, we keep it straightforward. Buying a car? Tap View on any car for sale, then proceed to Booking.</p></div>
   <div class="steps">
-    <div class="step"><h3>Pick your car</h3><p>Choose dates and a car type, then see the total price up front.</p></div>
+    <div class="step"><h3>Pick your car</h3><p>Choose your pickup date, pickup time and car type, then see the weekly rate up front.</p></div>
     <div class="step"><h3>Submit a booking request</h3><p>Complete the booking form and our team will review your request and contact you about the agreement.</p></div>
-    <div class="step"><h3>Collect your car</h3><p> A well maintained and in good condition vehicle.</p></div>
-    <div class="step"><h3>Drive and return</h3><p>Return it on the date you chose and you’re done.</p></div>
+    <div class="step"><h3>Collect your car</h3><p>A well maintained and in good condition vehicle.</p></div>
+    <div class="step"><h3>Drive weekly</h3><p>Enjoy your rental on clear weekly terms and you’re good to go.</p></div>
   </div>
 </div></section>
 

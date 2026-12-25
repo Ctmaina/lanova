@@ -72,7 +72,7 @@ const form = document.getElementById('inspForm');
 const authGate = document.getElementById('authGate');
 const passBtn = document.getElementById('passBtn');
 const failBtn = document.getElementById('failBtn');
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // Match theme toggle behavior from app.js
 (function(){
@@ -142,7 +142,7 @@ async function finishInspection(passed) {
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${session.access_token}`,
-        'apikey': SUPABASE_ANON_KEY,
+        'apikey': SUPABASE_KEY,
       },
       body: JSON.stringify({
         ref,

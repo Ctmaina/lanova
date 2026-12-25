@@ -94,7 +94,7 @@ async function generateContractPdfBase64(
   drawLine("Phone:", phone);
   drawLine("Address:", address || "N/A");
   drawLine("Driver Licence:", dlNumber);
-  drawLine("Card Number:", cardNumber);
+  drawLine("Licence Card Number:", cardNumber);
   drawLine("Pickup:", `${fromDate}${pickupTime}`);
   drawLine("Weekly Rate:", b.weekly_rate ? `AUD $${b.weekly_rate} / week` : "N/A");
   drawLine("Refundable Bond:", b.bond ? `AUD $${b.bond}` : "N/A");

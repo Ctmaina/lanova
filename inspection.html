@@ -9,9 +9,14 @@
 <body class="block">
 <div class="wrap" style="max-width:680px">
   <h2>Owner Return Inspection</h2>
-  <p class="specs" id="bookingInfo">Loading booking...</p>
+  <p class="specs" id="bookingInfo">Checking owner login…</p>
 
-  <form id="inspForm" class="adm" style="grid-template-columns:1fr;gap:14px">
+  <div id="authGate" hidden style="padding:18px;border:1px solid var(--accent);border-radius:10px;margin:16px 0">
+    <p style="margin:0 0 12px"><strong>Owner access required.</strong> Please log in through the Admin page first, then reopen this inspection link.</p>
+    <a class="btn" href="index.html#owner">Go to Owner Login</a>
+  </div>
+
+  <form id="inspForm" class="adm" hidden style="grid-template-columns:1fr;gap:14px">
     <label><input type="checkbox" id="c1"> 1. Does the vehicle start and drive well?</label>
     <label><input type="checkbox" id="c2"> 2. No missing parts (all parts present)?</label>
     <label><input type="checkbox" id="c3"> 3. No broken parts?</label>
@@ -38,9 +43,24 @@
 const ref = new URLSearchParams(location.search).get('ref');
 const info = document.getElementById('bookingInfo');
 const msg = document.getElementById('msg');
+const form = document.getElementById('inspForm');
+const authGate = document.getElementById('authGate');
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-info.textContent = ref ? `Booking Reference: ${ref}` : 'Missing booking reference (?ref=...)';
+(async () => {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) {
+    info.textContent = 'Access denied — owner login required.';
+    authGate.hidden = false;
+    return;
+  }
+  if (!ref) {
+    info.textContent = 'Missing booking reference (?ref=...)';
+    return;
+  }
+  info.textContent = `Booking Reference: ${ref}`;
+  form.hidden = false;
+})();
 
 async function finishInspection(passed) {
   if (!ref) return msg.textContent = 'Missing booking reference.';
@@ -56,6 +76,7 @@ async function finishInspection(passed) {
   if (passed && Object.values(checks).some(v => !v)) {
     return msg.textContent = 'Tick all 7 checklist items to pass the inspection and refund the $200 bond.';
   }
+  msg.style.color = '';
   msg.textContent = 'Updating...';
   const newStatus = passed ? 'completed' : 'inspection_failed';
   const { error } = await sb
@@ -76,7 +97,7 @@ async function finishInspection(passed) {
     : 'Issues recorded. Vehicle remains held and bond is on hold.';
 }
 
-document.getElementById('inspForm').addEventListener('submit', e => {
+form.addEventListener('submit', e => {
   e.preventDefault();
   finishInspection(true);
 });

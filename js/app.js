@@ -155,13 +155,13 @@ function openBook(id){
   <label>Phone number <input id="bk_phone" type="tel" autocomplete="tel" required></label><label>Email address <input id="bk_email" type="email" autocomplete="email" required></label>
   <label class="full">Street address <input id="bk_street" autocomplete="street-address" required></label><label>Suburb <input id="bk_suburb" autocomplete="address-level2" required></label><label>State <select id="bk_state" required><option value="">Select state</option><option>Victoria</option><option>New South Wales</option><option>Queensland</option><option>South Australia</option><option>Western Australia</option><option>Tasmania</option><option>ACT</option><option>Northern Territory</option></select></label><label>Postcode <input id="bk_postcode" inputmode="numeric" maxlength="4" autocomplete="postal-code" required></label>
   <label>Driver licence number <input id="bk_dl" required></label>
-  <label>Card number <input id="bk_card" value="P" placeholder="P..." autocomplete="off" required><small class="specs">Starts with P by default.</small></label>
+  <label>Licence Card Number (back of licence) <input id="bk_card" value="P" placeholder="P..." autocomplete="off" required><small class="specs">Victorian driver licence card number (starts with P).</small></label>
   <label class="full">Upload driver's licence (image or PDF) <input id="bk_file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" required><small class="specs">Accepted: JPG, PNG, WEBP or PDF. Your licence document is sensitive and must be stored privately.</small></label>
   </div><p class="err" id="err" role="alert"></p><p class="specs">By submitting, you are requesting a booking only. LANOVA must review it and send the rental agreement. No payment link is sent until the contract is signed.</p>
   <div class="actions"><button class="btn ghost" id="x" type="button">Cancel</button><button class="btn sun" id="ok" type="button">Submit booking request</button></div>`;
   $('#modal').classList.add('open');$('#bk_first').focus();$('#x').onclick=close;
 
-  // Enforce "P" as the starter letter for Card number
+  // Enforce "P" as the starter letter for Victorian driver licence card number
   const cardEl=$('#bk_card');
   const keepP=()=>{
     const rest=cardEl.value.replace(/^p/i,'');
@@ -185,7 +185,7 @@ function openBook(id){
     if(!/^\S+@\S+\.\S+$/.test(email))return $('#err').textContent='Enter a valid email address.';
     if(!val('street')||!val('suburb')||!val('state')||!/^\d{4}$/.test(postcode))return $('#err').textContent='Complete your Australian address and 4-digit postcode.';
     if(!val('dl'))return $('#err').textContent='Enter your driver licence number.';
-    if(!cardNumber||cardNumber.length<2||!cardNumber.startsWith('P'))return $('#err').textContent='Enter your card number starting with P.';
+    if(!cardNumber||cardNumber.length<2||!cardNumber.startsWith('P'))return $('#err').textContent='Enter your Victorian driver licence card number starting with P.';
     if(!file||!(/^(image\/(jpeg|png|webp)|application\/pdf)$/.test(file.type))||file.size>8*1024*1024)return $('#err').textContent='Upload a JPG, PNG, WEBP or PDF licence file (maximum 8 MB).';
     if(!DB||!UID)return $('#err').textContent='Online booking is not configured yet. Please contact LANOVA to request this vehicle.';
     const mp=minPickup(),f=$('#from').value,t=$('#ptime').value;if(f<mp.date||(f===mp.date&&t<mp.t))return $('#err').textContent='That pickup time has passed. Choose a later time.';
@@ -227,7 +227,7 @@ function bkRow(b,hist){
   const btn=hist
     ? `<button class="btn line" data-b="del" data-id="${esc(b.id)}">${bkArm===b.id?'Click again to delete':'Delete'}</button>`
     : `${b.status==='pending'?`<button class="btn" data-b="approve" data-id="${esc(b.id)}">Approve &amp; send contract</button>`:''} ${['approved','contract_sent','signed','paid','rented'].includes(b.status)?`<a class="btn line" href="inspection.html?ref=${encodeURIComponent(b.ref)}" target="_blank" rel="noopener">Return inspection</a>`:''} <button class="btn line" data-b="done" data-id="${esc(b.id)}">${enq?'Mark handled':'Mark completed'}</button> <button class="btn line" data-b="cancel" data-id="${esc(b.id)}">${enq?'Dismiss':'Reject / cancel'}</button>`;
-  return `<div class="row"><span><b>${esc(b.ref)}</b> · ${esc(b.car)} · <b>${statusLabel}</b> <small>${det}</small></span><span>${esc(b.name)} · <a href="tel:${esc(String(b.phone).replace(/\D/g,''))}">${esc(b.phone)}</a>${b.email?' · '+esc(b.email):''}${b.street?' · '+esc([b.street,b.suburb,b.state,b.postcode].filter(Boolean).join(', ')):''}${b.dlNumber?' · DL: '+esc(b.dlNumber):''}${b.cardNumber?' · Card: '+esc(b.cardNumber):''} · ${fmt(+b.total||+b.price||0)} ${b.licencePath?`<button class="btn line" data-b="licence" data-id="${esc(b.id)}">View licence</button>`:''} ${btn}</span></div>`;
+  return `<div class="row"><span><b>${esc(b.ref)}</b> · ${esc(b.car)} · <b>${statusLabel}</b> <small>${det}</small></span><span>${esc(b.name)} · <a href="tel:${esc(String(b.phone).replace(/\D/g,''))}">${esc(b.phone)}</a>${b.email?' · '+esc(b.email):''}${b.street?' · '+esc([b.street,b.suburb,b.state,b.postcode].filter(Boolean).join(', ')):''}${b.dlNumber?' · DL: '+esc(b.dlNumber):''}${b.cardNumber?' · Licence Card: '+esc(b.cardNumber):''} · ${fmt(+b.total||+b.price||0)} ${b.licencePath?`<button class="btn line" data-b="licence" data-id="${esc(b.id)}">View licence</button>`:''} ${btn}</span></div>`;
 }
 function bkDraw(){
   const wasOpen=$('#blist details')&&$('#blist details').open;

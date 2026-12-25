@@ -32,10 +32,29 @@ function getReturnDate(){const d=new Date($('#from').value+'T00:00');d.setDate(d
 const weeklyPrice=c=>c.price;
 const WA=CFG.whatsapp;const waLink=t=>'https://wa.me/'+WA+'?text='+encodeURIComponent(t);
 let MODE='rent',TAKEN=new Set();
-async function loadTaken(){TAKEN=new Set();if(DB&&MODE==='rent'&&hasValidPickup()){try{TAKEN=new Set((await api.takenCars($('#from').value,getReturnDate())).map(String))}catch(e){}}render()}
+
+async function loadTaken(){
+  TAKEN=new Set();
+  if(DB&&MODE==='rent'){
+    try{
+      const snap=await DB.collection('bookings').get();
+      const active=new Set(['approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented']);
+      snap.docs.forEach(d=>{
+        Object.values(d.data()||{}).forEach(b=>{
+          if(b&&active.has(String(b.status||'').toLowerCase())&&b.carId){
+            TAKEN.add(String(b.carId));
+          }
+        });
+      });
+    }catch(e){}
+  }
+  render();
+}
+
 function setMode(m){MODE=m;document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('#search').classList.toggle('sale',m==='sale');loadTaken()}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-m]');if(a)setMode(a.dataset.m)});
 let PAGE=12,shown=12,lastSig='';
+
 function render(){
   const okDate=hasValidPickup(),t=$('#type').value,sale=MODE==='sale';
   const q=$('#q').value.trim().toLowerCase();
@@ -47,17 +66,23 @@ function render(){
   if(flt.cheap)list=[...list].sort((a,b)=>a.price-b.price);
   const sig=[MODE,t,q,brand,flt.auto,flt.cheap].join('|');if(sig!==lastSig){shown=PAGE;lastSig=sig}
   const total=list.length;list=list.slice(0,shown);
-  $('#summary').textContent=sale?`${total} car${total===1?'':'s'} for sale`:(okDate?`${total} car${total===1?'':'s'} available (weekly rates)`:'Choose a pickup date and time that has not passed. Earliest available: '+earliestText());
+  $('#summary').textContent=sale?`${total} car${total===1?'':'s'} for sale`:(okDate?`${total} car${total===1?'':'s'} listed (weekly rates)`:'Choose a pickup date and time that has not passed. Earliest available: '+earliestText());
   $('#grid').innerHTML=list.length?list.map(c=>{
     const isTaken=TAKEN.has(String(c.id)),weekly=weeklyPrice(c);
     const pic=c.img?`<img class="cimg" src="${c.img}" alt="${c.name}" loading="lazy" decoding="async">`:`<svg role="img" aria-label="${c.name}"><use href="#car"/></svg>`;
     const LOC=typeof CFG!=='undefined'?CFG.locale:'en-KE',T=a=>a.filter(Boolean).map(x=>`<span class="tag">${x}</span>`).join('');
     const spec=sale?T([c.year,c.km?Number(c.km).toLocaleString(LOC)+' km':'',c.fuel||'Petrol',c.gear]):T([c.seats+' seats',c.gear]);
-    const foot=sale?`<div><div class="price">${fmt(c.price)}</div><div class="total">${c.type} · ${c.seats} seats</div></div><button class="btn" data-v="${c.id}">View</button>`:`<div><div class="price">${fmt(weekly)} <small>/ week</small></div><div class="total">${isTaken?'Not available for this pickup':'Weekly rate'}</div></div><button class="btn" data-v="${c.id}">View</button>`;
-    return `<article class="car"><div class="pic">${pic}<span class="badge">${c.type}</span>${c.images&&c.images.length>1?'<span class="pcount">'+c.images.length+' photos</span>':''}${(!sale&&isTaken)?'<span class="badge taken">Booked for these dates</span>':''}</div><div class="body"><h3>${c.name}</h3><div class="tags">${spec}</div><div class="foot">${foot}</div></div></article>`}).join(''):'<div class="empty">No cars match these filters. Try another type or turn off a filter.</div>';
+    const statusBadge=!sale
+      ?(isTaken
+          ?'<span class="badge taken">Booked / Unavailable</span>'
+          :'<span class="badge" style="left:auto;right:10px;background:#16a34a;color:#fff">Available</span>')
+      :'';
+    const foot=sale?`<div><div class="price">${fmt(c.price)}</div><div class="total">${c.type} · ${c.seats} seats</div></div><button class="btn" data-v="${c.id}">View</button>`:`<div><div class="price">${fmt(weekly)} <small>/ week</small></div><div class="total">${isTaken?'Currently unavailable':'Weekly rate'}</div></div><button class="btn" data-v="${c.id}">View</button>`;
+    return `<article class="car"><div class="pic">${pic}<span class="badge">${c.type}</span>${c.images&&c.images.length>1?'<span class="pcount">'+c.images.length+' photos</span>':''}${statusBadge}</div><div class="body"><h3>${c.name}</h3><div class="tags">${spec}</div><div class="foot">${foot}</div></div></article>`}).join(''):'<div class="empty">No cars match these filters. Try another type or turn off a filter.</div>';
   $('#moreWrap').innerHTML=total>list.length?`<button class="btn line" id="more">Show more (${total-list.length} more)</button>`:'';
   window.revealScan&&window.revealScan();
 }
+
 ['from','ptime','type'].forEach(id=>{const el=$('#'+id);if(el)el.addEventListener('change',()=>{if(id==='from')fillTimes();loadTaken()})});
 $('#chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.f;flt[k]=!flt[k];b.setAttribute('aria-pressed',flt[k]);render()});
 $('#q').addEventListener('input',render);$('#brand').addEventListener('change',render);
@@ -66,6 +91,7 @@ $('#grid').addEventListener('click',e=>{const b=e.target.closest('button[data-v]
 function close(){$('#modal').classList.remove('open')}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+
 function openView(id){
   const c=CARS.find(x=>String(x.id)===id);if(!c)return;
   const sale=(c.mode||'rent')==='sale',okDate=hasValidPickup(),weekly=weeklyPrice(c),tk=TAKEN.has(String(c.id)),lc=typeof CFG!=='undefined'?CFG.locale:'en-KE';
@@ -76,11 +102,11 @@ function openView(id){
   if(sale){rows=`<div><span>Price</span><span>${fmt(c.price)}</span></div>`;msg=`Hi Lanova, I’m interested in the ${c.name}${c.year?' ('+c.year+')':''} listed for ${fmt(c.price)}. Is it still available?`}
   else{
     if(!okDate){ok=false;note='Choose a valid pickup date and time in the search first.'}
-    else if(tk){ok=false;note='This vehicle is not available for that pickup date. Try another date.'}
+    else if(tk){ok=false;note='This vehicle is currently booked / unavailable.'}
     rows=`<div><span>Weekly rate</span><span>${fmt(weekly)} / week</span></div>`+(okDate?`<div><span>Pickup</span><span>${$('#from').value} at ${lab($('#ptime').value)}</span></div><div class="t"><span>First week rental</span><span>${fmt(weekly)}</span></div>`:'');
     msg=`Hi Lanova, I’d like to book the ${c.name} starting ${$('#from').value} at ${lab($('#ptime').value)} (${fmt(weekly)} / week).`;
   }
-  $('#sheet').innerHTML=`<h2 id="mt">${c.name}</h2>${pic}<p class="specs">${spec}</p><div class="rows">${rows}</div>${note?`<p class="err" role="alert">${note}</p>`:''}<p class="specs">${sale?'Tap below to message us on WhatsApp about this car.':'Tap below to proceed with your booking request.'}</p><div class="actions"><button class="btn ghost" id="x">Close</button><a class="btn line" href="tel:${PH}">Call now</a>${sale?`<a class="btn" style="background:#25D366;color:#0B2A17" target="_blank" rel="noopener" href="${waLink(msg)}">Enquire on WhatsApp</a>`:(ok?`<button class="btn" id="proceedBooking">Proceed to Booking</button>`:'<button class="btn" disabled>Proceed to Booking</button>')}</div>`;
+  $('#sheet').innerHTML=`<h2 id="mt">${c.name}</h2>${pic}<p class="specs">${spec}</p><div class="rows">${rows}</div>${note?`<p class="err" role="alert">${note}</p>`:''}<p class="specs">${sale?'Tap below to message us on WhatsApp about this car.':'Tap below to proceed with your booking request.'}</p><div class="actions"><button class="btn ghost" id="x">Close</button><a class="btn line" href="tel:${PH}">Call now</a>${sale?`<a class="btn" style="background:#25D366;color:#0B2A17" target="_blank" rel="noopener" href="${waLink(msg)}">Enquire on WhatsApp</a>`:(ok?`<button class="btn" id="proceedBooking">Proceed to Booking</button>`:'<button class="btn" disabled>Booked / Unavailable</button>')}</div>`;
   $('#modal').classList.add('open');$('#x').onclick=close;
   if(!sale&&ok)$('#proceedBooking').onclick=()=>openBook(id);
   if(imgs.length>1){
@@ -96,6 +122,7 @@ function openView(id){
     document.addEventListener('keydown',window._galKey);
   }
 }
+
 function openEnquiry(id){
   const c=CARS.find(x=>String(x.id)===id);if(!c)return;
   $('#sheet').innerHTML=`<h2 id="mt">Enquire about the ${c.name}</h2><div class="rows"><div><span>Price</span><span>${fmt(c.price)}</span></div></div>
@@ -115,13 +142,14 @@ function openEnquiry(id){
     if(DB&&UID){$('#ok').disabled=true;saveBooking(rec).then(done,()=>{$('#ok').disabled=false;$('#err').textContent='We could not send your enquiry. Please call us.'})}else done();
   };
 }
+
 function openBook(id){
   const c=CARS.find(x=>String(x.id)===id);if(!c)return;
   if(!hasValidPickup()||TAKEN.has(String(c.id)))return openView(id);
   const weekly=weeklyPrice(c),bond=200,estimate=weekly+bond,retDate=getReturnDate();
   $('#sheet').innerHTML=`<h2 id="mt">Proceed to booking</h2><p class="specs">${esc(c.name)} · Pickup ${$('#from').value} at ${lab($('#ptime').value)}</p>
   <div class="rows"><div><span>Weekly rental (1 week)</span><b>${fmt(weekly)}</b></div><div><span>Refundable bond</span><b>${fmt(bond)}</b></div><div class="t"><span>Estimated initial amount</span><b>${fmt(estimate)}</b></div></div>
-  <p class="specs">The bond is refundable after the vehicle is returned, subject to the rental agreement. The final amount and any applicable terms will be confirmed before payment.</p>
+  <p class="specs">The bond is refundable after the vehicle is returned and passes inspection, subject to the rental agreement. The final amount and any applicable terms will be confirmed before payment.</p>
   <div class="booking-fields">
   <label>First name <input id="bk_first" autocomplete="given-name" required></label><label>Middle name(s) <input id="bk_middle" autocomplete="additional-name"></label><label>Last name <input id="bk_last" autocomplete="family-name" required></label>
   <label>Phone number <input id="bk_phone" type="tel" autocomplete="tel" required></label><label>Email address <input id="bk_email" type="email" autocomplete="email" required></label>
@@ -203,7 +231,7 @@ function bkRow(b,hist){
 }
 function bkDraw(){
   const wasOpen=$('#blist details')&&$('#blist details').open;
-  const activeStatuses=['pending','approved','contract_sent','signed','contract_signed','payment_link_sent','paid_confirmed','confirmed'];
+  const activeStatuses=['pending','approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented'];
   const act=BK.filter(b=>activeStatuses.includes(b.status)),his=BK.filter(b=>!activeStatuses.includes(b.status));
   $('#blist').innerHTML=(act.length?act.map(b=>bkRow(b,false)).join(''):'<p class="specs">No active bookings or enquiries.</p>')+(his.length?`<details style="margin-top:18px"${wasOpen?' open':''}><summary>Completed and cancelled (${his.length})</summary>${his.map(b=>bkRow(b,true)).join('')}<p><button class="btn line" data-b="clear">${bkArm==='all'?'Click again to delete all':'Clear all history'}</button></p></details>`:'');
 }
@@ -226,7 +254,7 @@ async function shrink(f){
 }
 function initAdmin(){
   $('#adminLink').hidden=false;$('#adminLinkM').hidden=false;route(false);
-  DB.collection('bookings').onSnapshot(bookRender,()=>{});
+  DB.collection('bookings').onSnapshot(snap=>{bookRender(snap);loadTaken()},()=>{});
   $('#blist').addEventListener('click',async e=>{
     const b=e.target.closest('button[data-b]');if(!b)return;const id=b.dataset.id,a=b.dataset.b;
     try{
@@ -236,8 +264,9 @@ function initAdmin(){
         b.textContent='Sending contract…';
         await api.sendContract(id);
         window._reload_bookings&&window._reload_bookings();
+        await loadTaken();
       }
-      else if(a==='done'||a==='cancel')await DB.doc('bookings/'+id).update({status:a==='done'?'completed':'cancelled'});
+      else if(a==='done'||a==='cancel'){await DB.doc('bookings/'+id).update({status:a==='done'?'completed':'cancelled'});await loadTaken()}
       else if(a==='del'){if(bkArm===id){bkArm=null;await DB.doc('bookings/'+id).delete()}else{bkArm=id;bkDraw()}}
       else if(a==='clear'){if(bkArm==='all'){bkArm=null;for(const x of BK.filter(x=>x.status!=='confirmed'))await DB.doc('bookings/'+x.id).delete()}else{bkArm='all';bkDraw()}}
     }catch(err){

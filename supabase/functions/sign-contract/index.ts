@@ -1,291 +1,305 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { PDFDocument, StandardFonts, rgb } from "https://esm.sh/pdf-lib@1.17.1";
-import { encode as base64Encode } from "https://deno.land/std@0.168.0/encoding/base64.ts";
 
 const corsHeaders = {
-  "Access-Control-Allow-Origin": "https://ctmaina.github.io",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
 
-async function sha256Hex(bytes: Uint8Array): Promise<string> {
+function json(data: unknown, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { ...corsHeaders, "Content-Type": "application/json" },
+  });
+}
+
+async function sha256Hex(input: string): Promise<string> {
+  const bytes = new TextEncoder().encode(input);
   const hashBuffer = await crypto.subtle.digest("SHA-256", bytes);
   return Array.from(new Uint8Array(hashBuffer))
     .map((b) => b.toString(16).padStart(2, "0"))
     .join("");
 }
 
-function dataUrlToBytes(dataUrl: string): Uint8Array {
-  const base64 = dataUrl.split(",")[1];
-  const bin = atob(base64);
+function makeShortCode(refLabel: string, fullHash: string): string {
+  const short = fullHash.slice(0, 8).toUpperCase();
+  return `${refLabel}-${short.slice(0, 4)}-${short.slice(4, 8)}`;
+}
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunkSize = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+function base64ToUint8(dataUrl: string): Uint8Array | null {
+  const parts = dataUrl.split(",");
+  if (parts.length < 2) return null;
+  const bin = atob(parts[1]);
   const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  for (let i = 0; i < bin.length; i++) {
+    bytes[i] = bin.charCodeAt(i);
+  }
   return bytes;
 }
 
-async function generateContractPdf(
-  b: Record<string, any>,
-  signatureBytes: Uint8Array,
-  signedAtIso: string
-): Promise<Uint8Array> {
+async function generateContractPdfBase64(
+  b: Record<string, unknown>,
+  signedAt: string,
+  shortCode: string,
+  signatureData: string
+): Promise<string> {
   const pdfDoc = await PDFDocument.create();
-  const page = pdfDoc.addPage([595.28, 841.89]); // A4
-  const { width, height } = page.getSize();
+  const page = pdfDoc.addPage([595, 842]);
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica);
-  const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+  const bold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
 
-  const margin = 50;
-  let y = height - 55;
+  const refLabel = String(b.ref || b.id);
+  const name = String(b.name || "Customer");
+  const email = String(b.email || "");
+  const phone = String(b.phone || "");
+  const carName = String(b.car_name || "Vehicle");
+  const fromDate = String(b.from_date || "N/A");
+  const pickupTime = b.pickup_time ? ` at ${String(b.pickup_time).slice(0, 5)}` : "";
+  const dlNumber = String(b.dl_number || "N/A");
+  const cardNumber = String(b.card_number || "N/A");
+  const address = [b.street, b.suburb, b.state, b.postcode]
+    .filter(Boolean)
+    .join(", ");
 
-  // Gold top accent bar & header
-  page.drawRectangle({ x: 0, y: height - 10, width, height: 10, color: rgb(0.91, 0.69, 0.23) });
-  page.drawText("LANOVA PTY LTD", { x: margin, y, size: 18, font: fontBold, color: rgb(0.1, 0.1, 0.1) });
-  page.drawText(`REF: ${b.ref || b.id}`, {
-    x: width - margin - 140,
-    y: y + 2,
-    size: 10,
-    font: fontBold,
-    color: rgb(0.3, 0.3, 0.3),
-  });
-  y -= 16;
-  page.drawText("Vehicle Rental & Fleet Services", { x: margin, y, size: 10, font, color: rgb(0.4, 0.4, 0.4) });
-  y -= 18;
-  page.drawLine({ start: { x: margin, y }, end: { x: width - margin, y }, thickness: 1.5, color: rgb(0.1, 0.1, 0.1) });
+  let y = 780;
+  const drawLine = (label: string, value: string) => {
+    page.drawText(label, { x: 50, y, size: 11, font: bold, color: rgb(0.15, 0.15, 0.15) });
+    page.drawText(value, { x: 200, y, size: 11, font, color: rgb(0.2, 0.2, 0.2) });
+    y -= 22;
+  };
+
+  page.drawText("LANOVA PTY LTD", { x: 50, y, size: 20, font: bold, color: rgb(0.06, 0.07, 0.08) });
+  y -= 22;
+  page.drawText("SIGNED CAR RENTAL AGREEMENT", { x: 50, y, size: 13, font: bold, color: rgb(0.75, 0.55, 0.12) });
   y -= 30;
 
-  page.drawText("SIGNED VEHICLE RENTAL AGREEMENT", { x: margin, y, size: 14, font: fontBold });
-  y -= 26;
+  page.drawLine({ start: { x: 50, y }, end: { x: 545, y }, thickness: 1, color: rgb(0.85, 0.85, 0.85) });
+  y -= 28;
 
-  // Flexible field mapping so any column naming works cleanly
-  const rows: [string, string][] = [
-    ["Renter Name", String(b.name || b.full_name || "—")],
-    ["Email Address", String(b.email || "—")],
-    ["Phone", String(b.phone || b.phone_number || "—")],
-    ["Vehicle", String(b.vehicle || b.car || b.vehicle_name || "—")],
-    [
-      "Rental Period",
-      `${b.pickup_date || b.start_date || "—"} to ${b.return_date || b.end_date || "—"}`,
-    ],
-    ["Total Rental Fee", String(b.total_amount || b.total || b.price || "—")],
-    ["Signed At (UTC)", signedAtIso],
-  ];
+  drawLine("Booking Reference:", refLabel);
+  drawLine("Vehicle:", carName);
+  drawLine("Hirer Name:", name);
+  drawLine("Email:", email);
+  drawLine("Phone:", phone);
+  drawLine("Address:", address || "N/A");
+  drawLine("Driver Licence:", dlNumber);
+  drawLine("Card Number:", cardNumber);
+  drawLine("Pickup:", `${fromDate}${pickupTime}`);
+  drawLine("Weekly Rate:", b.weekly_rate ? `AUD $${b.weekly_rate} / week` : "N/A");
+  drawLine("Refundable Bond:", b.bond ? `AUD $${b.bond}` : "N/A");
+  drawLine("Estimated Initial Total:", b.total ? `AUD $${b.total}` : "N/A");
 
-  for (const [label, value] of rows) {
-    page.drawRectangle({
-      x: margin,
-      y: y - 6,
-      width: width - margin * 2,
-      height: 22,
-      borderColor: rgb(0.85, 0.85, 0.85),
-      borderWidth: 0.7,
-    });
-    page.drawText(label, { x: margin + 8, y: y + 1, size: 9.5, font: fontBold, color: rgb(0.25, 0.25, 0.25) });
-    page.drawText(value, { x: margin + 170, y: y + 1, size: 9.5, font, color: rgb(0.1, 0.1, 0.1) });
-    y -= 22;
-  }
-
-  y -= 20;
-
-  const clauses = [
-    "1. USE OF VEHICLE: The Renter agrees to operate the vehicle strictly in accordance with all traffic laws and solely for lawful purposes. Subleasing, racing, or driving under the influence is prohibited.",
-    "2. CONDITION & RETURN: The Renter acknowledges receiving the vehicle in good condition and agrees to return it on time in the same condition, normal wear and tear excepted.",
-    "3. INSURANCE & LIABILITY: The Renter is responsible for any damage, theft, fines, or tolls incurred during the rental period, subject to applicable coverage terms.",
-    "4. ELECTRONIC EXECUTION: Both parties agree that this electronically signed document constitutes a legally binding Vehicle Rental Agreement.",
-  ];
-
-  for (const text of clauses) {
-    const words = text.split(" ");
-    let line = "";
-    for (const w of words) {
-      const test = line ? `${line} ${w}` : w;
-      if (font.widthOfTextAtSize(test, 9.5) > width - margin * 2) {
-        page.drawText(line, { x: margin, y, size: 9.5, font, color: rgb(0.15, 0.15, 0.15) });
-        y -= 14;
-        line = w;
-      } else {
-        line = test;
-      }
-    }
-    if (line) {
-      page.drawText(line, { x: margin, y, size: 9.5, font, color: rgb(0.15, 0.15, 0.15) });
-      y -= 22;
-    }
-  }
-
-  y -= 16;
-  page.drawLine({ start: { x: margin, y }, end: { x: width - margin, y }, thickness: 1, color: rgb(0.1, 0.1, 0.1) });
-  y -= 22;
-
-  page.drawText("RENTER SIGNATURE:", { x: margin, y, size: 10, font: fontBold });
   y -= 10;
-  try {
-    const pngImg = await pdfDoc.embedPng(signatureBytes);
-    const dims = pngImg.scaleToFit(200, 75);
-    page.drawImage(pngImg, { x: margin, y: y - dims.height, width: dims.width, height: dims.height });
-    y -= dims.height + 10;
-  } catch {
-    y -= 20;
-    page.drawText("[Electronic Signature Attached]", { x: margin, y, size: 9, font });
-    y -= 18;
+  page.drawLine({ start: { x: 50, y }, end: { x: 545, y }, thickness: 1, color: rgb(0.85, 0.85, 0.85) });
+  y -= 28;
+
+  page.drawText("ELECTRONIC SIGNATURE & SEAL", { x: 50, y, size: 12, font: bold, color: rgb(0.1, 0.1, 0.1) });
+  y -= 20;
+  page.drawText(`Signed At (UTC): ${new Date(signedAt).toUTCString()}`, { x: 50, y, size: 10, font, color: rgb(0.3, 0.3, 0.3) });
+  y -= 18;
+  page.drawText(`Verification Code: ${shortCode}`, { x: 50, y, size: 10, font: bold, color: rgb(0.15, 0.15, 0.15) });
+  y -= 25;
+
+  if (signatureData.startsWith("data:image/png;base64,")) {
+    try {
+      const pngBytes = base64ToUint8(signatureData);
+      if (pngBytes) {
+        const pngImage = await pdfDoc.embedPng(pngBytes);
+        const dims = pngImage.scaleToFit(240, 80);
+        page.drawImage(pngImage, {
+          x: 50,
+          y: y - dims.height,
+          width: dims.width,
+          height: dims.height,
+        });
+      }
+    } catch (_) {
+      page.drawText("[Electronic signature recorded in database]", { x: 50, y: y - 20, size: 10, font });
+    }
   }
 
-  page.drawLine({ start: { x: margin, y }, end: { x: margin + 220, y }, thickness: 0.8, color: rgb(0.3, 0.3, 0.3) });
-  y -= 13;
-  page.drawText(`${b.name || b.full_name || "Renter"}  |  Signed on ${signedAtIso}`, {
-    x: margin,
-    y,
-    size: 8.5,
-    font,
-    color: rgb(0.4, 0.4, 0.4),
-  });
-
-  return await pdfDoc.save();
+  const pdfBytes = await pdfDoc.save();
+  return uint8ToBase64(pdfBytes);
 }
 
-serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
-
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-  );
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response("ok", { headers: corsHeaders });
+  }
 
   try {
-    // GET: Load booking details for sign.html (select("*") avoids column-name mismatch errors)
+    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
+    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const resendApiKey = Deno.env.get("RESEND_API_KEY")!;
+    const ownerEmail = (Deno.env.get("OWNER_EMAIL") || "").trim().toLowerCase();
+    const isSandbox = (Deno.env.get("RESEND_SANDBOX_MODE") || "true").toLowerCase() !== "false";
+
+    const sb = createClient(supabaseUrl, serviceRoleKey);
+
     if (req.method === "GET") {
       const url = new URL(req.url);
-      const token = url.searchParams.get("token");
-      if (!token) throw new Error("Missing token");
+      const token = url.searchParams.get("token")?.trim();
+      if (!token) return json({ error: "Missing signing token." }, 400);
 
-      const { data: b, error } = await supabase
+      const { data: booking, error } = await sb
         .from("bookings")
         .select("*")
         .eq("sign_token", token)
-        .single();
+        .maybeSingle();
 
-      if (error || !b) {
-        throw new Error(error ? `DB error: ${error.message} (code: ${error.code})` : "Invalid signing link");
-      }
-      if (b.status !== "contract_sent") {
-        throw new Error(`This contract has already been processed (status: ${b.status}).`);
-      }
-      if (b.sign_token_expires_at && new Date(b.sign_token_expires_at) < new Date()) {
-        throw new Error("This signing link has expired.");
-      }
+      if (error) return json({ error: `DB lookup failed: ${error.message}` }, 500);
+      if (!booking) return json({ error: "Invalid or expired signing link." }, 404);
 
-      // Only return safe display fields to the browser (never return sign_token or internal keys)
-      const safeBooking = {
-        id: b.id,
-        ref: b.ref || b.id,
-        name: b.name || b.full_name || "—",
-        email: b.email || "—",
-        phone: b.phone || b.phone_number || "—",
-        vehicle: b.vehicle || b.car || b.vehicle_name || "—",
-        pickup_date: b.pickup_date || b.start_date || "—",
-        return_date: b.return_date || b.end_date || "—",
-        total_amount: b.total_amount || b.total || b.price || "—",
-        status: b.status,
-      };
-
-      return new Response(JSON.stringify({ booking: safeBooking }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+      return json({ booking });
     }
 
-    // POST: Sign contract, generate PDF, hash it, mark vehicle rented, email both Owner & Client
     if (req.method === "POST") {
-      const { token, signature } = await req.json();
-      if (!token || !signature) throw new Error("Missing token or signature");
+      const url = new URL(req.url);
+      const body = await req.json();
+      const token = String(body.token || url.searchParams.get("token") || "").trim();
+      const signatureData = String(
+        body.signature_data || body.signature || body.signatureData || ""
+      ).trim();
 
-      const { data: b, error } = await supabase
+      if (!token || !signatureData) {
+        return json({ error: "Missing token or signature." }, 400);
+      }
+
+      const { data: b, error: findErr } = await sb
         .from("bookings")
         .select("*")
         .eq("sign_token", token)
-        .single();
+        .maybeSingle();
 
-      if (error || !b) {
-        throw new Error(error ? `DB error: ${error.message} (code: ${error.code})` : "Invalid signing link");
-      }
-      if (b.status !== "contract_sent") {
-        throw new Error(`Contract already processed (status: ${b.status}).`);
-      }
-      if (b.sign_token_expires_at && new Date(b.sign_token_expires_at) < new Date()) {
-        throw new Error("Signing link has expired.");
+      if (findErr) return json({ error: `DB lookup failed: ${findErr.message}` }, 500);
+      if (!b) return json({ error: "Invalid signing link." }, 404);
+
+      const refLabel = String(b.ref || b.id);
+
+      if (b.status === "signed" && b.contract_hash) {
+        const shortCode = makeShortCode(refLabel, b.contract_hash);
+        return json({
+          ok: true,
+          already_signed: true,
+          verification_code: shortCode,
+          contract_hash: b.contract_hash,
+          signed_at: b.signed_at,
+        });
       }
 
       const signedAt = new Date().toISOString();
-      const sigBytes = dataUrlToBytes(signature);
-      const pdfBytes = await generateContractPdf(b, sigBytes, signedAt);
-      const contractHash = await sha256Hex(pdfBytes);
-      const pdfBase64 = base64Encode(pdfBytes);
-      const filename = `Lanova-Agreement-${b.ref || b.id}.pdf`;
+      const sealPayload = JSON.stringify({
+        booking_id: b.id,
+        ref: refLabel,
+        email: b.email,
+        name: b.name,
+        from_date: b.from_date,
+        to_date: b.to_date,
+        signed_at: signedAt,
+        signature_preview: signatureData.slice(0, 64),
+      });
+      const contractHash = await sha256Hex(sealPayload);
+      const shortCode = makeShortCode(refLabel, contractHash);
 
-      const { error: upErr } = await supabase
+      const { error: updErr } = await sb
         .from("bookings")
         .update({
           status: "signed",
-          signature_data: signature,
+          signature_data: signatureData,
           signed_at: signedAt,
           contract_hash: contractHash,
         })
         .eq("id", b.id);
 
-      if (upErr) throw new Error(`DB update failed: ${upErr.message}`);
-
-      // Mark vehicle as 'rented' if vehicle_id exists on the booking
-      if (b.vehicle_id) {
-        await supabase
-          .from("vehicles")
-          .update({ status: "rented" })
-          .eq("id", b.vehicle_id);
+      if (updErr) {
+        return json({ error: `DB update failed: ${updErr.message}` }, 500);
       }
 
-      // Send downloadable PDF to BOTH Client and Owner via Resend
-      const resendKey = Deno.env.get("RESEND_API_KEY")!;
-      const ownerEmail = Deno.env.get("OWNER_EMAIL")!;
-      const recipients = Array.from(new Set([b.email, ownerEmail].filter(Boolean)));
+      const pdfBase64 = await generateContractPdfBase64(b, signedAt, shortCode, signatureData);
 
-      const emailRes = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: {
-          Authorization: `Bearer ${resendKey}`,
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          from: "Lanova Pty Ltd <onboarding@resend.dev>",
-          to: recipients,
-          subject: `Signed Rental Agreement (${b.ref || b.id}) — PDF Copy`,
-          html: `
-            <p>Hi ${b.name || b.full_name || "Customer"},</p>
-            <p>The Lanova Vehicle Rental Agreement (<b>${b.ref || b.id}</b>) has been electronically signed and sealed.</p>
-            <p>A downloadable PDF copy is attached to this email for both your records and Lanova Pty Ltd.</p>
-            <p style="color:#666;font-size:12px;">SHA-256 Verification Hash: <code>${contractHash}</code></p>
-          `,
-          attachments: [
-            {
-              filename,
-              content: pdfBase64,
-            },
-          ],
-        }),
-      });
-
-      if (!emailRes.ok) {
-        console.error("Resend PDF email failed:", await emailRes.text());
-      }
-
-      return new Response(
-        JSON.stringify({ ok: true, contractHash, paymentUrl: b.stripe_payment_url || null }),
-        { headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      const candidateList = isSandbox ? [b.email] : [b.email, ownerEmail];
+      const recipients = Array.from(
+        new Set(
+          candidateList
+            .map((e) => String(e || "").trim().toLowerCase())
+            .filter((e) => e.includes("@"))
+        )
       );
+
+      if (resendApiKey && recipients.length > 0) {
+        const emailRes = await fetch("https://api.resend.com/emails", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${resendApiKey}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            from: "Lanova Pty Ltd <onboarding@resend.dev>",
+            to: recipients,
+            subject: `Signed Rental Agreement – ${refLabel}`,
+            html: `
+              <div style="font-family: Georgia, serif; color: #1a1a1a; max-width: 600px;">
+                <h2 style="margin-bottom: 4px;">Lanova Car Rental Agreement (Signed)</h2>
+                <p style="color: #555; margin-top: 0;">Reference: <strong>${refLabel}</strong></p>
+                <p>This confirms your agreement was electronically signed and sealed. Your signed PDF copy is attached.</p>
+                <ul>
+                  <li><strong>Hirer:</strong> ${b.name || "Customer"} (${b.email})</li>
+                  <li><strong>Vehicle:</strong> ${b.car_name || "Vehicle"}</li>
+                  <li><strong>Pickup:</strong> ${b.from_date || "N/A"}${b.pickup_time ? ` at ${String(b.pickup_time).slice(0, 5)}` : ""}</li>
+                  <li><strong>Weekly Rate:</strong> ${b.weekly_rate ? `AUD $${b.weekly_rate} / week` : "N/A"}</li>
+                  <li><strong>Signed At:</strong> ${new Date(signedAt).toUTCString()}</li>
+                  <li><strong>Verification Code:</strong> <strong>${shortCode}</strong></li>
+                </ul>
+                <p>Keep this email and attached PDF for your records.</p>
+              </div>
+            `,
+            attachments: [
+              {
+                filename: `Lanova-Agreement-${refLabel}.pdf`,
+                content: pdfBase64,
+              },
+            ],
+          }),
+        });
+
+        if (!emailRes.ok) {
+          const errText = await emailRes.text();
+          return json(
+            {
+              error: `Contract signed in DB, but Resend email failed: ${errText}`,
+              verification_code: shortCode,
+              contract_hash: contractHash,
+              signed_at: signedAt,
+            },
+            502
+          );
+        }
+      }
+
+      return json({
+        ok: true,
+        verification_code: shortCode,
+        contract_hash: contractHash,
+        signed_at: signedAt,
+      });
     }
 
-    return new Response("Method not allowed", { status: 405, headers: corsHeaders });
+    return json({ error: "Method not allowed" }, 405);
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
-      status: 400,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return json(
+      { error: err instanceof Error ? err.message : "Unexpected server error" },
+      500
+    );
   }
 });

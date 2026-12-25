@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Return Inspection | Lanova Pty Ltd</title>
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body class="block">
+<div class="wrap" style="max-width:680px">
+  <h2>Owner Return Inspection</h2>
+  <p class="specs" id="bookingInfo">Loading booking...</p>
+
+  <form id="inspForm" class="adm" style="grid-template-columns:1fr;gap:14px">
+    <label><input type="checkbox" id="c1"> 1. Does the vehicle start and drive well?</label>
+    <label><input type="checkbox" id="c2"> 2. No missing parts (all parts present)?</label>
+    <label><input type="checkbox" id="c3"> 3. No broken parts?</label>
+    <label><input type="checkbox" id="c4"> 4. Are the spare parts present (spare tyre, jack, tools)?</label>
+    <label><input type="checkbox" id="c5"> 5. No new scratches or dents?</label>
+    <label><input type="checkbox" id="c6"> 6. Is the vehicle clean and tidy?</label>
+    <label><input type="checkbox" id="c7"> 7. Is the vehicle fully fuelled?</label>
+
+    <label>Inspection notes (optional)
+      <textarea id="notes" rows="3" placeholder="Any damage, missing items, or fuel notes..."></textarea>
+    </label>
+
+    <div class="actions">
+      <button type="submit" class="btn sun" id="passBtn">Pass Inspection &amp; Release Vehicle</button>
+      <button type="button" class="btn line" id="failBtn">Flag Issues (Hold Bond)</button>
+    </div>
+    <p class="err" id="msg" role="alert"></p>
+  </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/dist/umd/supabase.js"></script>
+<script src="js/config.js"></script>
+<script>
+const ref = new URLSearchParams(location.search).get('ref');
+const info = document.getElementById('bookingInfo');
+const msg = document.getElementById('msg');
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+info.textContent = ref ? `Booking Reference: ${ref}` : 'Missing booking reference (?ref=...)';
+
+async function finishInspection(passed) {
+  if (!ref) return msg.textContent = 'Missing booking reference.';
+  const checks = {
+    starts_drives_well: document.getElementById('c1').checked,
+    no_missing_parts: document.getElementById('c2').checked,
+    no_broken_parts: document.getElementById('c3').checked,
+    spare_parts_present: document.getElementById('c4').checked,
+    no_scratches_or_dents: document.getElementById('c5').checked,
+    clean_and_tidy: document.getElementById('c6').checked,
+    fully_fuelled: document.getElementById('c7').checked,
+  };
+  if (passed && Object.values(checks).some(v => !v)) {
+    return msg.textContent = 'Tick all 7 checklist items to pass the inspection and refund the $200 bond.';
+  }
+  msg.textContent = 'Updating...';
+  const newStatus = passed ? 'completed' : 'inspection_failed';
+  const { error } = await sb
+    .from('bookings')
+    .update({
+      status: newStatus,
+      inspection_data: checks,
+      inspection_notes: document.getElementById('notes').value.trim(),
+      inspected_at: new Date().toISOString()
+    })
+    .eq('ref', ref);
+
+  if (error) return msg.textContent = 'Update failed: ' + error.message;
+
+  msg.style.color = passed ? '#16a34a' : '#d97706';
+  msg.textContent = passed
+    ? 'Inspection passed! Vehicle is now Available again. (Trigger Stripe $200 bond refund & stop weekly billing.)'
+    : 'Issues recorded. Vehicle remains held and bond is on hold.';
+}
+
+document.getElementById('inspForm').addEventListener('submit', e => {
+  e.preventDefault();
+  finishInspection(true);
+});
+document.getElementById('failBtn').addEventListener('click', () => finishInspection(false));
+</script>
+</body>
+</html>

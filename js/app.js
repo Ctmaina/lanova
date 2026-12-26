@@ -1,5 +1,5 @@
 // ============================================================
-// app.js: the page itself (display, search, filters, admin screens).
+// app.js: the page itself (display, search, filters, admin dashboard).
 // All backend calls go through api.js.
 // ============================================================
 const DEFAULTS=[
@@ -42,6 +42,7 @@ async function loadTaken(){
         if(!error&&Array.isArray(data)){
           data.forEach(r=>{if(r&&r.car_id)TAKEN.add(String(r.car_id));});
           render();
+          if(window.admDashboardUpdate)window.admDashboardUpdate();
           return;
         }
       }
@@ -60,9 +61,10 @@ async function loadTaken(){
     }catch(e){console.error('loadTaken error:',e);}
   }
   render();
+  if(window.admDashboardUpdate)window.admDashboardUpdate();
 }
 
-function setMode(m){MODE=m;document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m===m));$('#search').classList.toggle('sale',m==='sale');loadTaken()}
+function setMode(m){MODE=m;document.querySelectorAll('.tab').forEach(b=>{if(b.dataset.m)b.setAttribute('aria-pressed',b.dataset.m===m)});$('#search').classList.toggle('sale',m==='sale');loadTaken()}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-m]');if(a)setMode(a.dataset.m)});
 let PAGE=12,shown=12,lastSig='';
 
@@ -172,22 +174,11 @@ function openBook(id){
   <div class="actions"><button class="btn ghost" id="x" type="button">Cancel</button><button class="btn sun" id="ok" type="button">Submit booking request</button></div>`;
   $('#modal').classList.add('open');$('#bk_first').focus();$('#x').onclick=close;
 
-  // Enforce "P" as the starter letter for Victorian driver licence card number
   const cardEl=$('#bk_card');
-  const keepP=()=>{
-    const rest=cardEl.value.replace(/^p/i,'');
-    cardEl.value='P'+rest;
-  };
+  const keepP=()=>{const rest=cardEl.value.replace(/^p/i,'');cardEl.value='P'+rest;};
   cardEl.addEventListener('input',keepP);
-  cardEl.addEventListener('keydown',e=>{
-    if((e.key==='Backspace'||e.key==='Delete')&&cardEl.selectionStart<=1&&cardEl.selectionEnd<=1){
-      e.preventDefault();
-    }
-  });
-  cardEl.addEventListener('focus',()=>{
-    if(!cardEl.value.startsWith('P'))keepP();
-    if(cardEl.selectionStart===0)cardEl.setSelectionRange(cardEl.value.length,cardEl.value.length);
-  });
+  cardEl.addEventListener('keydown',e=>{if((e.key==='Backspace'||e.key==='Delete')&&cardEl.selectionStart<=1&&cardEl.selectionEnd<=1){e.preventDefault();}});
+  cardEl.addEventListener('focus',()=>{if(!cardEl.value.startsWith('P'))keepP();if(cardEl.selectionStart===0)cardEl.setSelectionRange(cardEl.value.length,cardEl.value.length);});
 
   $('#ok').onclick=async()=>{
     const val=id=>$('#bk_'+id).value.trim(),first=val('first'),last=val('last'),phone=val('phone'),email=val('email'),file=$('#bk_file').files[0],postcode=val('postcode'),cardNumber=val('card');
@@ -218,6 +209,7 @@ function norm(d){const x=d.data()||{};const T=['Economy','SUV','Van','Premium'];
 function adminRender(){
   if(!ADMIN)return;
   $('#alist').innerHTML=ALL.length?ALL.map(c=>`<div class="row ${c.available?'':'off'}"><span><b>${c.name}</b> <small>${c.mode==='sale'?'For sale':'For rent'} · ${c.type} · ${c.seats} seats · ${c.gear} · ${fmt(c.price)}${c.mode==='sale'?'':'/week'}${c.available?'':' · hidden'}</small></span><span><button class="btn line" data-a="tog" data-id="${esc(c.id)}">${c.available?'Hide':'Show'}</button> <button class="btn line" data-a="edit" data-id="${esc(c.id)}">Edit</button> <button class="btn line" data-a="del" data-id="${esc(c.id)}">${delArm===c.id?'Click again to delete':'Delete'}</button></span></div>`).join(''):'<p class="specs">No vehicles yet. Fill in the form above and choose Add vehicle.</p>';
+  if(window.admDashboardUpdate)window.admDashboardUpdate();
 }
 function adminMode(){const s=$('#a_mode').value==='sale';document.querySelectorAll('.adm .saleonly').forEach(e=>e.hidden=!s);document.querySelectorAll('.adm .rentonly2').forEach(e=>e.hidden=s);$('#a_plabel').textContent=s?'Sale price ('+CFG.currency+')':'Price per week ('+CFG.currency+')'}
 let photoPreviewUrls=[];
@@ -230,21 +222,30 @@ function thumbsDraw(){
 }
 function clearForm(){editId=null;editImg='';editImgs=[];$('#a_img').value='';thumbsDraw();['a_name','a_price','a_year','a_km'].forEach(i=>$('#'+i).value='');$('#a_seats').value=5;$('#a_save').textContent='Add vehicle';$('#aerr').textContent='';$('#a_mode').value='rent';adminMode()}
 let BK=[],bkArm=null;
-function bookRender(snap){BK=snap.docs.flatMap(d=>Object.values(d.data()||{})).filter(b=>b&&b.ref).sort((a,b)=>(b.at||0)-(a.at||0));bkDraw()}
+function bookRender(snap){BK=snap.docs.flatMap(d=>Object.values(d.data()||{})).filter(b=>b&&b.ref).sort((a,b)=>(b.at||0)-(a.at||0));bkDraw();if(window.admDashboardUpdate)window.admDashboardUpdate()}
 function bkRow(b,hist){
   const enq=b.kind==='enquiry';
   const det=enq?'Enquiry · '+esc(b.msg||'No message'):'Pickup '+esc(b.from)+(b.pickupTime?' at '+esc(String(b.pickupTime).slice(0,5)):'');
-  const statusLabel=esc(String(b.status||'pending').replace(/_/g,' '));
+  const sRaw=String(b.status||'pending').toLowerCase();
+  const statusLabel=esc(sRaw.replace(/_/g,' '));
   const btn=hist
     ? `<button class="btn line" data-b="del" data-id="${esc(b.id)}">${bkArm===b.id?'Click again to delete':'Delete'}</button>`
     : `${b.status==='pending'?`<button class="btn" data-b="approve" data-id="${esc(b.id)}">Approve &amp; send contract</button>`:''} ${['approved','contract_sent','signed','paid','rented'].includes(b.status)?`<a class="btn line" href="inspection.html?ref=${encodeURIComponent(b.ref)}" target="_blank" rel="noopener">Return inspection</a>`:''} <button class="btn line" data-b="done" data-id="${esc(b.id)}">${enq?'Mark handled':'Mark completed'}</button> <button class="btn line" data-b="cancel" data-id="${esc(b.id)}">${enq?'Dismiss':'Reject / cancel'}</button>`;
-  return `<div class="row"><span><b>${esc(b.ref)}</b> · ${esc(b.car)} · <b>${statusLabel}</b> <small>${det}</small></span><span>${esc(b.name)} · <a href="tel:${esc(String(b.phone).replace(/\D/g,''))}">${esc(b.phone)}</a>${b.email?' · '+esc(b.email):''}${b.street?' · '+esc([b.street,b.suburb,b.state,b.postcode].filter(Boolean).join(', ')):''}${b.dlNumber?' · DL: '+esc(b.dlNumber):''}${b.cardNumber?' · Licence Card: '+esc(b.cardNumber):''} · ${fmt(+b.total||+b.price||0)} ${b.licencePath?`<button class="btn line" data-b="licence" data-id="${esc(b.id)}">View licence</button>`:''} ${btn}</span></div>`;
+  return `<div class="row"><span><b>${esc(b.ref)}</b> · ${esc(b.car)} · <span class="sbadge ${esc(sRaw)}">${statusLabel}</span> <small>${det}</small></span><span>${esc(b.name)} · <a href="tel:${esc(String(b.phone).replace(/\D/g,''))}">${esc(b.phone)}</a>${b.email?' · '+esc(b.email):''}${b.street?' · '+esc([b.street,b.suburb,b.state,b.postcode].filter(Boolean).join(', ')):''}${b.dlNumber?' · DL: '+esc(b.dlNumber):''}${b.cardNumber?' · Licence Card: '+esc(b.cardNumber):''} · <b>${fmt(+b.total||+b.price||0)}</b> ${b.licencePath?`<button class="btn line" data-b="licence" data-id="${esc(b.id)}">View licence</button>`:''} ${btn}</span></div>`;
 }
 function bkDraw(){
   const wasOpen=$('#blist details')&&$('#blist details').open;
+  const q=($('#bkSearch')?.value||'').trim().toLowerCase();
+  const f=($('#bkFilter')?.value)||'all';
+  const filtered=BK.filter(b=>{
+    const s=String(b.status||'pending').toLowerCase();
+    if(f!=='all'&&s!==f)return false;
+    if(!q)return true;
+    return [b.ref,b.car,b.name,b.email,b.phone,s].some(v=>String(v||'').toLowerCase().includes(q));
+  });
   const activeStatuses=['pending','approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented'];
-  const act=BK.filter(b=>activeStatuses.includes(b.status)),his=BK.filter(b=>!activeStatuses.includes(b.status));
-  $('#blist').innerHTML=(act.length?act.map(b=>bkRow(b,false)).join(''):'<p class="specs">No active bookings or enquiries.</p>')+(his.length?`<details style="margin-top:18px"${wasOpen?' open':''}><summary>Completed and cancelled (${his.length})</summary>${his.map(b=>bkRow(b,true)).join('')}<p><button class="btn line" data-b="clear">${bkArm==='all'?'Click again to delete all':'Clear all history'}</button></p></details>`:'');
+  const act=filtered.filter(b=>activeStatuses.includes(b.status)),his=filtered.filter(b=>!activeStatuses.includes(b.status));
+  $('#blist').innerHTML=(act.length?act.map(b=>bkRow(b,false)).join(''):'<p class="specs">No active bookings or enquiries match your filter.</p>')+(his.length?`<details style="margin-top:18px"${wasOpen||f==='completed'||f==='cancelled'?' open':''}><summary>Completed and cancelled (${his.length})</summary>${his.map(b=>bkRow(b,true)).join('')}<p><button class="btn line" data-b="clear">${bkArm==='all'?'Click again to delete all':'Clear all history'}</button></p></details>`:'');
 }
 async function shrink(f){
   if(!f||!f.type||!f.type.startsWith('image/'))throw new Error('Please choose a valid vehicle image.');
@@ -434,3 +435,141 @@ function apply(){if(t)root.setAttribute('data-theme',t);const l=cur()==='light';
 btn.onclick=()=>{t=cur()==='light'?'dark':'light';try{localStorage.setItem('theme',t)}catch(e){}apply()};
 apply();})();
 render();
+
+// ---- Admin Dashboard Tabs, KPIs, Charts & Reports ----
+let _revChart=null,_statChart=null;
+function admSwitchTab(name){
+  document.querySelectorAll('.adm-tab').forEach(b=>{
+    const on=b.dataset.admtab===name;
+    b.setAttribute('aria-selected',String(on));
+    b.setAttribute('aria-pressed',String(on));
+  });
+  document.querySelectorAll('.adm-pane').forEach(p=>p.hidden=p.dataset.admpane!==name);
+  if(name==='overview'||name==='reports')admDashboardUpdate();
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('.adm-tab');if(t)return admSwitchTab(t.dataset.admtab);
+  const g=e.target.closest('[data-go-tab]');if(g)return admSwitchTab(g.dataset.goTab);
+});
+
+function getFilteredReport(){
+  const range=($('#repRange')?.value)||'all';
+  const st=($('#repStatus')?.value)||'all';
+  const now=Date.now();
+  const startOfMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime();
+  return BK.filter(b=>{
+    const ts=b.at||(b.from?new Date(b.from+'T00:00').getTime():0);
+    if(range==='30'&&ts<now-30*864e5)return false;
+    if(range==='90'&&ts<now-90*864e5)return false;
+    if(range==='month'&&ts<startOfMonth)return false;
+    const s=String(b.status||'pending').toLowerCase();
+    if(st==='paid_completed'&&!['paid','paid_confirmed','confirmed','rented','completed'].includes(s))return false;
+    if(st==='active'&&!['pending','approved','contract_sent','signed','payment_link_sent','paid','paid_confirmed','confirmed','rented'].includes(s))return false;
+    if(st==='pending'&&s!=='pending')return false;
+    if(st==='cancelled'&&s!=='cancelled')return false;
+    return true;
+  });
+}
+
+function downloadCsvReport(rows){
+  const cols=['Ref','Kind','Status','Customer','Phone','Email','Vehicle','Pickup Date','Pickup Time','Weekly Rate','Total (AUD)','DL Number'];
+  const escCsv=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const lines=[cols.join(',')];
+  rows.forEach(b=>{
+    lines.push([
+      b.ref,b.kind||'booking',b.status||'pending',b.name,b.phone,b.email,b.car,
+      b.from||'',b.pickupTime||'',b.weeklyRate||b.price||'',b.total||b.price||0,b.dlNumber||''
+    ].map(escCsv).join(','));
+  });
+  const blob=new Blob([lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=`Lanova-Report-${iso(new Date())}.csv`;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+function printReport(rows){
+  const total=rows.reduce((s,b)=>s+(+b.total||+b.price||0),0);
+  const trs=rows.map(b=>`<tr><td>${esc(b.ref)}</td><td>${esc(b.car)}</td><td>${esc(b.name)}</td><td>${esc(b.from||'—')}</td><td>${esc(String(b.status||'pending').replace(/_/g,' '))}</td><td style="text-align:right">${fmt(+b.total||+b.price||0)}</td></tr>`).join('');
+  const w=window.open('','_blank');
+  if(!w)return;
+  w.document.write(`<!doctype html><html><head><title>Lanova Report</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#111}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:18px;font-size:13px}th,td{border:1px solid #d1d5db;padding:8px;text-align:left}th{background:#0F172A;color:#fff}.meta{color:#555;font-size:13px;margin-bottom:16px}.sum{font-weight:bold;font-size:15px;margin-top:14px;text-align:right}</style></head><body><h1>Lanova Pty Ltd — Sales &amp; Booking Report</h1><div class="meta">Generated: ${new Date().toLocaleString('en-AU',{timeZone:TZ})} (Melbourne time) · ${rows.length} record(s)</div><table><thead><tr><th>Ref</th><th>Vehicle</th><th>Customer</th><th>Pickup</th><th>Status</th><th style="text-align:right">Amount</th></tr></thead><tbody>${trs||'<tr><td colspan="6">No records match the selected filters.</td></tr>'}</tbody></table><div class="sum">Total Value: ${fmt(total)}</div></body></html>`);
+  w.document.close();w.focus();setTimeout(()=>w.print(),250);
+}
+
+window.admDashboardUpdate=function(){
+  if(!ADMIN||!$('#kpiRev'))return;
+  const revStatuses=new Set(['paid','paid_confirmed','confirmed','rented','completed']);
+  const activeStatuses=new Set(['approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented']);
+  const rev=BK.filter(b=>revStatuses.has(String(b.status||'').toLowerCase())).reduce((s,b)=>s+(+b.total||+b.price||0),0);
+  const activeCount=BK.filter(b=>activeStatuses.has(String(b.status||'').toLowerCase())).length;
+  const pendingCount=BK.filter(b=>String(b.status||'pending').toLowerCase()==='pending').length;
+  const rentFleet=ALL.filter(c=>(c.mode||'rent')==='rent');
+  const availFleet=rentFleet.filter(c=>c.available&&!TAKEN.has(String(c.id))).length;
+
+  $('#kpiRev').textContent=fmt(rev);
+  $('#kpiActive').textContent=String(activeCount);
+  $('#kpiPending').textContent=String(pendingCount);
+  $('#kpiFleet').textContent=`${availFleet} / ${rentFleet.length}`;
+
+  const rec=$('#admRecent');
+  if(rec)rec.innerHTML=BK.slice(0,5).map(b=>bkRow(b,!['pending','approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented'].includes(b.status))).join('')||'<p class="specs">No bookings yet.</p>';
+
+  const rRows=getFilteredReport();
+  const rTotal=rRows.reduce((s,b)=>s+(+b.total||+b.price||0),0);
+  const rDone=rRows.filter(b=>String(b.status||'').toLowerCase()==='completed').length;
+  if($('#repCount'))$('#repCount').textContent=String(rRows.length);
+  if($('#repTotal'))$('#repTotal').textContent=fmt(rTotal);
+  if($('#repAvg'))$('#repAvg').textContent=fmt(rRows.length?Math.round(rTotal/rRows.length):0);
+  if($('#repDone'))$('#repDone').textContent=String(rDone);
+  if($('#repPreview')){
+    $('#repPreview').innerHTML=rRows.length
+      ? `<div style="overflow-x:auto"><table class="rep-table"><thead><tr><th>Ref</th><th>Vehicle</th><th>Customer</th><th>Pickup</th><th>Status</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rRows.slice(0,50).map(b=>`<tr><td><b>${esc(b.ref)}</b></td><td>${esc(b.car)}</td><td>${esc(b.name)}</td><td>${esc(b.from||'—')}</td><td><span class="sbadge ${esc(String(b.status||'pending').toLowerCase())}">${esc(String(b.status||'pending').replace(/_/g,' '))}</span></td><td style="text-align:right">${fmt(+b.total||+b.price||0)}</td></tr>`).join('')}</tbody></table></div>`
+      : '<p class="specs">No records match these report filters.</p>';
+  }
+
+  if(typeof Chart==='undefined')return;
+  const labels=[],revByMonth=[],cntByMonth=[];
+  const now=new Date();
+  for(let i=5;i>=0;i--){
+    const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+    const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    labels.push(d.toLocaleString('en-AU',{month:'short'}));
+    const inM=BK.filter(b=>{
+      const ts=b.at||(b.from?new Date(b.from+'T00:00').getTime():0);
+      if(!ts)return false;
+      const bd=new Date(ts);
+      return bd.getFullYear()+'-'+String(bd.getMonth()+1).padStart(2,'0')===key;
+    });
+    revByMonth.push(inM.reduce((s,b)=>s+(+b.total||+b.price||0),0));
+    cntByMonth.push(inM.length);
+  }
+  const rc=$('#chartRevenue');
+  if(rc){
+    if(_revChart)_revChart.destroy();
+    _revChart=new Chart(rc,{type:'bar',data:{labels,datasets:[{label:'Revenue (AUD)',data:revByMonth,backgroundColor:'rgba(37,99,235,.75)',borderRadius:6,yAxisID:'y'},{label:'Bookings',data:cntByMonth,type:'line',borderColor:'#E8B13A',backgroundColor:'#E8B13A',tension:.3,yAxisID:'y1'}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,grid:{color:'rgba(148,163,184,.18)'}},y1:{beginAtZero:true,position:'right',grid:{display:false},ticks:{precision:0}}},plugins:{legend:{position:'bottom'}}}});
+  }
+  const sc=$('#chartStatus');
+  if(sc){
+    const buckets={Pending:0,Contract:0,Active:0,Completed:0,Cancelled:0};
+    BK.forEach(b=>{
+      const s=String(b.status||'pending').toLowerCase();
+      if(s==='pending')buckets.Pending++;
+      else if(['approved','contract_sent','signed','payment_link_sent'].includes(s))buckets.Contract++;
+      else if(['paid','paid_confirmed','confirmed','rented'].includes(s))buckets.Active++;
+      else if(s==='completed')buckets.Completed++;
+      else buckets.Cancelled++;
+    });
+    if(_statChart)_statChart.destroy();
+    _statChart=new Chart(sc,{type:'doughnut',data:{labels:Object.keys(buckets),datasets:[{data:Object.values(buckets),backgroundColor:['#E8B13A','#2563EB','#16A34A','#64748B','#DC2626'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'64%',plugins:{legend:{position:'bottom'}}}});
+  }
+};
+
+$('#repRange')?.addEventListener('change',()=>window.admDashboardUpdate());
+$('#repStatus')?.addEventListener('change',()=>window.admDashboardUpdate());
+$('#repCsvBtn')?.addEventListener('click',()=>downloadCsvReport(getFilteredReport()));
+$('#repPrintBtn')?.addEventListener('click',()=>printReport(getFilteredReport()));
+$('#quickReportBtn')?.addEventListener('click',()=>{admSwitchTab('reports');downloadCsvReport(getFilteredReport())});
+$('#bkSearch')?.addEventListener('input',bkDraw);
+$('#bkFilter')?.addEventListener('change',bkDraw);

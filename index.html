@@ -32,7 +32,6 @@
 <div class="mnav" id="mnav" hidden><a href="#home" data-nav="home">Home</a><a href="#cars" data-nav="cars">Cars</a><a href="#about" data-nav="about">About</a><a href="#contact" data-nav="contact">Contact</a><a href="#admin" data-nav="admin" id="adminLinkM" hidden>Admin</a></div></nav>
 
 <header class="hero" id="top" data-view="home">
-  
   <div class="wrap">
     <p class="kicker">Car rental &amp; sales · Hampton Park</p>
     <h1>Rent or buy your next car.</h1>
@@ -66,7 +65,7 @@
     </div></div>
   <p id="summary" class="resultline" aria-live="polite"></p>
   <div class="grid" id="grid"></div>
-    <div id="moreWrap" style="text-align:center;margin-top:22px"></div>
+  <div id="moreWrap" style="text-align:center;margin-top:22px"></div>
 </div></section>
 
 <section class="block alt" id="about" data-view="about" hidden><div class="wrap">
@@ -84,28 +83,133 @@
 </div></section>
 
 <section class="block alt" id="admin" data-view="admin" hidden><div class="wrap">
-  <div class="head"><h2>Manage vehicles</h2><p>Only you see this section. Changes appear on the public list straight away.</p></div>
-  <button class="btn line" id="logout" type="button" style="margin:-10px 0 16px">Log out</button>
-  <div class="adm">
-    <label>Listing <select id="a_mode"><option value="rent">For rent</option><option value="sale">For sale</option></select></label>
-    <label>Vehicle name <input id="a_name" maxlength="60"></label>
-    <label>Type <select id="a_type"><option>Economy</option><option>SUV</option><option>Van</option><option>Premium</option></select></label>
-    <label>Seats <input id="a_seats" type="number" min="1" max="60" value="5"></label>
-    <label>Gearbox <select id="a_gear"><option>Automatic</option><option>Manual</option></select></label>
-    <label><span id="a_plabel">Price per week (AUD)</span> <input id="a_price" type="number" min="0" step="10"></label>
-    <label class="saleonly">Year <input id="a_year" type="number" min="1980" max="2030"></label>
-    <label class="saleonly">Mileage (km) <input id="a_km" type="number" min="0" step="1000"></label>
-    <label class="saleonly">Fuel <select id="a_fuel"><option>Petrol</option><option>Diesel</option><option>Hybrid</option><option>Electric</option></select></label>
-    <div style="grid-column:1/-1">
-      <label>Photos <input id="a_img" type="file" accept="image/*" multiple></label>
-      <p class="specs" style="margin:6px 0 0">Add up to 10 photos from different angles: front, rear, sides, interior and boot. The first photo is the cover shown on the car card.</p>
-      <div id="a_thumbs" class="thumbs"></div>
+  <div class="adm-top">
+    <div>
+      <p class="kicker" style="margin-bottom:4px">OWNER OPERATIONS</p>
+      <h2 style="font-size:clamp(26px,3.6vw,36px)">Admin Dashboard</h2>
     </div>
-    <div class="wide"><button class="btn" id="a_save">Add vehicle</button><button class="btn line" id="a_clear">Clear form</button><span class="err" id="aerr" role="alert"></span></div>
+    <div class="adm-top-actions">
+      <button class="btn cobalt" id="quickReportBtn" type="button">Generate Report</button>
+      <button class="btn line" id="logout" type="button">Log out</button>
+    </div>
   </div>
-  <h3 class="sub">Your vehicles</h3><div id="alist"></div>
-  <h3 class="sub">Bookings and enquiries</h3><div id="blist"></div>
+
+  <!-- Admin Tabs -->
+  <div class="adm-tabs" role="tablist" aria-label="Admin sections">
+    <button class="chip tab adm-tab" type="button" role="tab" data-admtab="overview" aria-selected="true" aria-pressed="true">Dashboard</button>
+    <button class="chip tab adm-tab" type="button" role="tab" data-admtab="bookings" aria-selected="false" aria-pressed="false">Bookings &amp; Enquiries</button>
+    <button class="chip tab adm-tab" type="button" role="tab" data-admtab="fleet" aria-selected="false" aria-pressed="false">Fleet &amp; Cars</button>
+    <button class="chip tab adm-tab" type="button" role="tab" data-admtab="reports" aria-selected="false" aria-pressed="false">Reports</button>
+  </div>
+
+  <!-- TAB 1: DASHBOARD OVERVIEW -->
+  <div class="adm-pane" data-admpane="overview">
+    <div class="kpi-grid" id="admKpis">
+      <div class="kpi-card"><span class="kpi-label">Total Revenue</span><strong class="kpi-val" id="kpiRev">$0</strong><small>Confirmed &amp; completed</small></div>
+      <div class="kpi-card"><span class="kpi-label">Active Rentals</span><strong class="kpi-val" id="kpiActive">0</strong><small>Currently on hire / in progress</small></div>
+      <div class="kpi-card"><span class="kpi-label">Pending Approvals</span><strong class="kpi-val kpi-gold" id="kpiPending">0</strong><small>Awaiting contract review</small></div>
+      <div class="kpi-card"><span class="kpi-label">Available Fleet</span><strong class="kpi-val kpi-ok" id="kpiFleet">0 / 0</strong><small>Visible &amp; ready to rent</small></div>
+    </div>
+
+    <div class="chart-grid">
+      <div class="chart-card">
+        <div class="chart-head"><h3>Revenue &amp; Bookings Trend</h3><span class="specs">Last 6 months</span></div>
+        <div class="chart-wrap"><canvas id="chartRevenue"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-head"><h3>Status Breakdown</h3><span class="specs">All records</span></div>
+        <div class="chart-wrap"><canvas id="chartStatus"></canvas></div>
+      </div>
+    </div>
+
+    <div class="adm-panel-head">
+      <h3>Recent Activity</h3>
+      <button class="btn line" type="button" data-go-tab="bookings">View all bookings</button>
+    </div>
+    <div id="admRecent"></div>
+  </div>
+
+  <!-- TAB 2: BOOKINGS & ENQUIRIES -->
+  <div class="adm-pane" data-admpane="bookings" hidden>
+    <div class="adm-filterbar">
+      <input id="bkSearch" type="search" placeholder="Search ref, customer, vehicle, email..." aria-label="Search bookings">
+      <select id="bkFilter" aria-label="Filter by status">
+        <option value="all">All statuses</option>
+        <option value="pending">Pending review</option>
+        <option value="contract_sent">Contract sent</option>
+        <option value="signed">Signed</option>
+        <option value="payment_link_sent">Payment link sent</option>
+        <option value="paid">Paid / Active</option>
+        <option value="completed">Completed</option>
+        <option value="cancelled">Cancelled</option>
+      </select>
+    </div>
+    <div id="blist"></div>
+  </div>
+
+  <!-- TAB 3: FLEET & CARS -->
+  <div class="adm-pane" data-admpane="fleet" hidden>
+    <div class="adm">
+      <label>Listing <select id="a_mode"><option value="rent">For rent</option><option value="sale">For sale</option></select></label>
+      <label>Vehicle name <input id="a_name" maxlength="60"></label>
+      <label>Type <select id="a_type"><option>Economy</option><option>SUV</option><option>Van</option><option>Premium</option></select></label>
+      <label>Seats <input id="a_seats" type="number" min="1" max="60" value="5"></label>
+      <label>Gearbox <select id="a_gear"><option>Automatic</option><option>Manual</option></select></label>
+      <label><span id="a_plabel">Price per week (AUD)</span> <input id="a_price" type="number" min="0" step="10"></label>
+      <label class="saleonly">Year <input id="a_year" type="number" min="1980" max="2030"></label>
+      <label class="saleonly">Mileage (km) <input id="a_km" type="number" min="0" step="1000"></label>
+      <label class="saleonly">Fuel <select id="a_fuel"><option>Petrol</option><option>Diesel</option><option>Hybrid</option><option>Electric</option></select></label>
+      <div style="grid-column:1/-1">
+        <label>Photos <input id="a_img" type="file" accept="image/*" multiple></label>
+        <p class="specs" style="margin:6px 0 0">Add up to 10 photos from different angles: front, rear, sides, interior and boot. The first photo is the cover shown on the car card.</p>
+        <div id="a_thumbs" class="thumbs"></div>
+      </div>
+      <div class="wide"><button class="btn" id="a_save">Add vehicle</button><button class="btn line" id="a_clear">Clear form</button><span class="err" id="aerr" role="alert"></span></div>
+    </div>
+    <h3 class="sub">Your vehicles</h3><div id="alist"></div>
+  </div>
+
+  <!-- TAB 4: REPORTS -->
+  <div class="adm-pane" data-admpane="reports" hidden>
+    <div class="report-card">
+      <div>
+        <h3 style="margin-bottom:4px">Sales &amp; Booking Reports</h3>
+        <p class="specs" style="margin:0">Filter your records by date range and status, then download a CSV spreadsheet or print a formal PDF summary.</p>
+      </div>
+      <div class="report-controls">
+        <label>Date Range
+          <select id="repRange">
+            <option value="all">All Time</option>
+            <option value="30">Last 30 Days</option>
+            <option value="90">Last 90 Days</option>
+            <option value="month">This Month</option>
+          </select>
+        </label>
+        <label>Status
+          <select id="repStatus">
+            <option value="all">All Statuses</option>
+            <option value="paid_completed">Paid &amp; Completed</option>
+            <option value="active">Active Pipeline</option>
+            <option value="pending">Pending Only</option>
+            <option value="cancelled">Cancelled Only</option>
+          </select>
+        </label>
+        <div class="report-btns">
+          <button class="btn cobalt" id="repCsvBtn" type="button">Generate Report (CSV)</button>
+          <button class="btn line" id="repPrintBtn" type="button">Print / Save PDF</button>
+        </div>
+      </div>
+      <div class="kpi-grid" style="margin-top:18px" id="repSummary">
+        <div class="kpi-card"><span class="kpi-label">Records Found</span><strong class="kpi-val" id="repCount">0</strong></div>
+        <div class="kpi-card"><span class="kpi-label">Report Total Value</span><strong class="kpi-val" id="repTotal">$0</strong></div>
+        <div class="kpi-card"><span class="kpi-label">Avg. Booking Value</span><strong class="kpi-val" id="repAvg">$0</strong></div>
+        <div class="kpi-card"><span class="kpi-label">Completed</span><strong class="kpi-val kpi-ok" id="repDone">0</strong></div>
+      </div>
+    </div>
+    <div id="repPreview" style="margin-top:16px"></div>
+  </div>
 </div></section>
+
 <section class="block" data-view="home"><div class="wrap">
   <div class="head"><h2>How renting works</h2><p>From booking to pickup, we keep it straightforward. Buying a car? Tap View on any car for sale, then proceed to Booking.</p></div>
   <div class="steps">
@@ -146,6 +250,7 @@
 </svg>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.109.0/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.4/dist/chart.umd.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/api.js"></script>
 <script src="js/app.js"></script>

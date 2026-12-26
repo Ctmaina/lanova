@@ -366,3 +366,41 @@ nav ul a[aria-current="page"]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--a
 }
 
 .booking-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.booking-fields .full{grid-column:1/-1}.booking-fields small{font-weight:400}@media(max-width:520px){.booking-fields{grid-template-columns:1fr}.booking-fields .full{grid-column:auto}.sheet{max-width:560px}}
+
+/* ---- Admin Dashboard ---- */
+.adm-top{display:flex;flex-wrap:wrap;gap:14px;align-items:end;justify-content:space-between;margin-bottom:20px}
+.adm-top-actions{display:flex;flex-wrap:wrap;gap:10px}
+.adm-tabs{display:inline-flex;flex-wrap:wrap;gap:6px;padding:5px;background:var(--bg);border:1px solid var(--line);border-radius:12px;margin-bottom:22px}
+.adm-tabs .chip{border:0;background:transparent;padding:9px 16px;font-size:14px;font-weight:600;border-radius:8px}
+.adm-tabs .chip[aria-pressed="true"]{background:var(--cobalt);color:var(--cobalt-ink)}
+.kpi-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:20px}
+.kpi-card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:18px;display:grid;gap:6px}
+.kpi-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.kpi-val{font:800 28px 'Bricolage Grotesque',sans-serif;line-height:1.1;color:var(--ink)}
+.kpi-val.kpi-gold{color:var(--accent)}
+.kpi-val.kpi-ok{color:var(--ok)}
+.kpi-card small{color:var(--muted);font-size:13px}
+.chart-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));margin-bottom:24px}
+.chart-card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:18px}
+.chart-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:14px}
+.chart-head h3{font-size:17px}
+.chart-wrap{position:relative;height:250px;width:100%}
+.adm-panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0 6px}
+.adm-panel-head h3{font-size:20px}
+.adm-filterbar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.adm-filterbar input{flex:1 1 240px;height:44px}
+.adm-filterbar select{flex:0 0 auto;width:auto;min-width:190px;height:44px}
+.report-card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:20px}
+.report-controls{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:16px}
+.report-controls label{min-width:170px}
+.report-btns{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto}
+.sbadge{display:inline-block;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--ink)}
+.sbadge.pending{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)}
+.sbadge.contract_sent,.sbadge.signed,.sbadge.payment_link_sent{background:color-mix(in srgb,var(--cobalt) 22%,transparent);color:#93C5FD}
+:root[data-theme="light"] .sbadge.contract_sent,:root[data-theme="light"] .sbadge.signed,:root[data-theme="light"] .sbadge.payment_link_sent{color:var(--cobalt)}
+.sbadge.paid,.sbadge.confirmed,.sbadge.rented,.sbadge.completed{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
+.sbadge.cancelled{background:color-mix(in srgb,var(--danger) 20%,transparent);color:var(--danger)}
+.rep-table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.rep-table th,.rep-table td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
+.rep-table th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--panel)}
+@media(max-width:640px){.report-btns{margin-left:0;width:100%}.report-btns .btn{flex:1;text-align:center}.adm-tabs{display:flex;width:100%}.adm-tabs .chip{flex:1;text-align:center}}

@@ -37,16 +37,27 @@ async function loadTaken(){
   TAKEN=new Set();
   if(DB&&MODE==='rent'){
     try{
+      if(typeof sb!=='undefined'&&sb.rpc){
+        const {data,error}=await sb.rpc('get_taken_cars');
+        if(!error&&Array.isArray(data)){
+          data.forEach(r=>{if(r&&r.car_id)TAKEN.add(String(r.car_id));});
+          render();
+          return;
+        }
+      }
       const snap=await DB.collection('bookings').get();
-      const active=new Set(['approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented']);
+      const active=new Set(['approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented','inspection_failed']);
       snap.docs.forEach(d=>{
-        Object.values(d.data()||{}).forEach(b=>{
-          if(b&&active.has(String(b.status||'').toLowerCase())&&b.carId){
-            TAKEN.add(String(b.carId));
+        const row=d.data()||{};
+        const items=row.carId||row.car_id||row.status?[row]:Object.values(row);
+        items.forEach(b=>{
+          const cid=b&&(b.carId||b.car_id);
+          if(b&&active.has(String(b.status||'').toLowerCase())&&cid){
+            TAKEN.add(String(cid));
           }
         });
       });
-    }catch(e){}
+    }catch(e){console.error('loadTaken error:',e);}
   }
   render();
 }
@@ -263,6 +274,10 @@ function initAdmin(){
         b.disabled=true;
         b.textContent='Sending contract…';
         await api.sendContract(id);
+        const item=BK.find(x=>x.id===id);
+        const cid=item&&(item.carId||item.car_id);
+        if(cid)TAKEN.add(String(cid));
+        render();
         window._reload_bookings&&window._reload_bookings();
         await loadTaken();
       }
@@ -368,6 +383,11 @@ if(typeof sb!=='undefined'&&sb.auth&&sb.auth.onAuthStateChange)sb.auth.onAuthSta
   checkOwnerHash();
   CARS=[];render();
   DB.collection('cars').onSnapshot(sn=>{ALL=sn.docs.map(norm).sort((a,b)=>a.price-b.price);CARS=ALL.filter(c=>c.available);loadTaken();adminRender()},()=>{CARS=DEFAULTS;render()});
+  if(typeof sb!=='undefined'&&sb.channel){
+    sb.channel('bookings-availability')
+      .on('postgres_changes',{event:'*',schema:'public',table:'bookings'},()=>{loadTaken()})
+      .subscribe();
+  }
   if(ADMIN)initAdmin();
 }catch(e){CARS=DEFAULTS;render()}})();
 document.querySelectorAll('[data-ph]').forEach(e=>e.textContent=CFG.phoneDisplay);

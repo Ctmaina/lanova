@@ -31,29 +31,34 @@ function hasValidPickup(){return $('#from').value>=$('#from').min&&!!$('#ptime')
 function getReturnDate(){const d=new Date($('#from').value+'T00:00');d.setDate(d.getDate()+7);return iso(d)}
 const weeklyPrice=c=>c.price;
 const WA=CFG.whatsapp;const waLink=t=>'https://wa.me/'+WA+'?text='+encodeURIComponent(t);
-let MODE='rent',TAKEN=new Set();
+let MODE='rent',TAKEN=new Set(),SOLD=new Set();
 
 async function loadTaken(){
   TAKEN=new Set();
-  if(DB&&MODE==='rent'){
+  SOLD=new Set();
+  if(DB){
     try{
+      // 1. Check rental bookings via RPC if available
       if(typeof sb!=='undefined'&&sb.rpc){
         const {data,error}=await sb.rpc('get_taken_cars');
         if(!error&&Array.isArray(data)){
           data.forEach(r=>{if(r&&r.car_id)TAKEN.add(String(r.car_id));});
-          render();
-          if(window.admDashboardUpdate)window.admDashboardUpdate();
-          return;
         }
       }
+      // 2. Also read bookings table directly for active rentals AND completed car sales
       const snap=await DB.collection('bookings').get();
       const active=new Set(['approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented','inspection_failed']);
       snap.docs.forEach(d=>{
         const row=d.data()||{};
         const items=row.carId||row.car_id||row.status?[row]:Object.values(row);
         items.forEach(b=>{
-          const cid=b&&(b.carId||b.car_id);
-          if(b&&active.has(String(b.status||'').toLowerCase())&&cid){
+          if(!b)return;
+          const cid=b.carId||b.car_id;
+          const st=String(b.status||'').toLowerCase();
+          const kind=String(b.kind||'booking').toLowerCase();
+          if(cid&&kind==='sale'&&st!=='cancelled'){
+            SOLD.add(String(cid));
+          }else if(cid&&active.has(st)){
             TAKEN.add(String(cid));
           }
         });
@@ -71,27 +76,35 @@ let PAGE=12,shown=12,lastSig='';
 function render(){
   const okDate=hasValidPickup(),t=$('#type').value,sale=MODE==='sale';
   const q=$('#q').value.trim().toLowerCase();
-  const brands=[...new Set(CARS.filter(c=>(c.mode||'rent')===MODE).map(c=>String(c.name).split(' ')[0]))].sort();
+  // For rentals: show available cars. For sales: show ALL sale cars so sold ones display "Sold / Unavailable".
+  const pool=sale?ALL.filter(c=>c.mode==='sale'):CARS.filter(c=>(c.mode||'rent')==='rent');
+  const brands=[...new Set(pool.map(c=>String(c.name).split(' ')[0]))].sort();
   const bs=$('#brand'),bk=MODE+'|'+brands.join(',');
   if(bs.dataset.b!==bk){const cur=bs.value;bs.innerHTML='<option value="">All brands</option>'+brands.map(b=>`<option>${esc(b)}</option>`).join('');bs.value=brands.includes(cur)?cur:'';bs.dataset.b=bk}
   const brand=bs.value;
-  let list=CARS.filter(c=>(c.mode||'rent')===MODE&&(t==='All'||c.type===t)&&(!flt.auto||c.gear==='Automatic')&&(!q||String(c.name).toLowerCase().includes(q))&&(!brand||String(c.name).split(' ')[0]===brand));
+  let list=pool.filter(c=>(t==='All'||c.type===t)&&(!flt.auto||c.gear==='Automatic')&&(!q||String(c.name).toLowerCase().includes(q))&&(!brand||String(c.name).split(' ')[0]===brand));
   if(flt.cheap)list=[...list].sort((a,b)=>a.price-b.price);
   const sig=[MODE,t,q,brand,flt.auto,flt.cheap].join('|');if(sig!==lastSig){shown=PAGE;lastSig=sig}
   const total=list.length;list=list.slice(0,shown);
   $('#summary').textContent=sale?`${total} car${total===1?'':'s'} for sale`:(okDate?`${total} car${total===1?'':'s'} listed (weekly rates)`:'Choose a pickup date and time that has not passed. Earliest available: '+earliestText());
   $('#grid').innerHTML=list.length?list.map(c=>{
-    const isTaken=TAKEN.has(String(c.id)),weekly=weeklyPrice(c);
+    const isSold=sale&&(SOLD.has(String(c.id))||c.available===false);
+    const isTaken=!sale&&TAKEN.has(String(c.id));
+    const weekly=weeklyPrice(c);
     const pic=c.img?`<img class="cimg" src="${c.img}" alt="${c.name}" loading="lazy" decoding="async">`:`<svg role="img" aria-label="${c.name}"><use href="#car"/></svg>`;
     const LOC=typeof CFG!=='undefined'?CFG.locale:'en-KE',T=a=>a.filter(Boolean).map(x=>`<span class="tag">${x}</span>`).join('');
     const spec=sale?T([c.year,c.km?Number(c.km).toLocaleString(LOC)+' km':'',c.fuel||'Petrol',c.gear]):T([c.seats+' seats',c.gear]);
-    const statusBadge=!sale
-      ?(isTaken
-          ?'<span class="badge taken">Booked / Unavailable</span>'
+    const statusBadge=sale
+      ?(isSold
+          ?'<span class="badge taken">Sold / Unavailable</span>'
           :'<span class="badge" style="left:auto;right:10px;background:#16a34a;color:#fff">Available</span>')
-      :'';
-    const foot=sale?`<div><div class="price">${fmt(c.price)}</div><div class="total">${c.type} · ${c.seats} seats</div></div><button class="btn" data-v="${c.id}">View</button>`:`<div><div class="price">${fmt(weekly)} <small>/ week</small></div><div class="total">${isTaken?'Currently unavailable':'Weekly rate'}</div></div><button class="btn" data-v="${c.id}">View</button>`;
-    return `<article class="car"><div class="pic">${pic}<span class="badge">${c.type}</span>${c.images&&c.images.length>1?'<span class="pcount">'+c.images.length+' photos</span>':''}${statusBadge}</div><div class="body"><h3>${c.name}</h3><div class="tags">${spec}</div><div class="foot">${foot}</div></div></article>`}).join(''):'<div class="empty">No cars match these filters. Try another type or turn off a filter.</div>';
+      :(isTaken
+          ?'<span class="badge taken">Booked / Unavailable</span>'
+          :'<span class="badge" style="left:auto;right:10px;background:#16a34a;color:#fff">Available</span>');
+    const foot=sale
+      ?`<div><div class="price">${fmt(c.price)}</div><div class="total">${isSold?'Sold / Unavailable':c.type+' · '+c.seats+' seats'}</div></div><button class="btn" data-v="${c.id}">${isSold?'Sold':'View'}</button>`
+      :`<div><div class="price">${fmt(weekly)} <small>/ week</small></div><div class="total">${isTaken?'Currently unavailable':'Weekly rate'}</div></div><button class="btn" data-v="${c.id}">View</button>`;
+    return `<article class="car${isSold?' off':''}"><div class="pic">${pic}<span class="badge">${c.type}</span>${c.images&&c.images.length>1?'<span class="pcount">'+c.images.length+' photos</span>':''}${statusBadge}</div><div class="body"><h3>${c.name}</h3><div class="tags">${spec}</div><div class="foot">${foot}</div></div></article>`}).join(''):'<div class="empty">No cars match these filters. Try another type or turn off a filter.</div>';
   $('#moreWrap').innerHTML=total>list.length?`<button class="btn line" id="more">Show more (${total-list.length} more)</button>`:'';
   window.revealScan&&window.revealScan();
 }
@@ -106,20 +119,29 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')close()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
 function openView(id){
-  const c=CARS.find(x=>String(x.id)===id);if(!c)return;
-  const sale=(c.mode||'rent')==='sale',okDate=hasValidPickup(),weekly=weeklyPrice(c),tk=TAKEN.has(String(c.id)),lc=typeof CFG!=='undefined'?CFG.locale:'en-KE';
+  const c=ALL.find(x=>String(x.id)===id)||CARS.find(x=>String(x.id)===id);if(!c)return;
+  const sale=(c.mode||'rent')==='sale',okDate=hasValidPickup(),weekly=weeklyPrice(c);
+  const isSold=sale&&(SOLD.has(String(c.id))||c.available===false);
+  const tk=!sale&&TAKEN.has(String(c.id));
+  const lc=typeof CFG!=='undefined'?CFG.locale:'en-KE';
   const imgs=(c.images&&c.images.length)?c.images:(c.img?[c.img]:[]);
   const pic=imgs.length?`<div class="gal"><img class="gimg" id="gimg" src="${imgs[0]}" alt="${c.name}, photo 1 of ${imgs.length}">${imgs.length>1?`<button type="button" class="gnav prev" aria-label="Previous photo">‹</button><button type="button" class="gnav next" aria-label="Next photo">›</button><span class="gcount" id="gcount">1 / ${imgs.length}</span>`:''}</div>${imgs.length>1?`<div class="gthumbs">${imgs.map((u,i)=>`<button type="button" data-g="${i}" aria-label="Show photo ${i+1}"${i?'':' aria-current="true"'}><img src="${u}" alt="" loading="lazy"></button>`).join('')}</div>`:''}`:`<div class="pic" style="border-radius:10px"><svg role="img" aria-label="${c.name}"><use href="#car"/></svg></div>`;
   const spec=sale?[c.year||'',c.km?Number(c.km).toLocaleString(lc)+' km':'',c.fuel||'Petrol',c.gear,c.type,c.seats+' seats'].filter(Boolean).join(' · '):`${c.type} · ${c.seats} seats · ${c.gear}`;
   let rows,msg,ok=true,note='';const PH=typeof CFG!=='undefined'?CFG.phone:'+61425298365';
-  if(sale){rows=`<div><span>Price</span><span>${fmt(c.price)}</span></div>`;msg=`Hi Lanova, I’m interested in the ${c.name}${c.year?' ('+c.year+')':''} listed for ${fmt(c.price)}. Is it still available?`}
-  else{
+  if(sale){
+    if(isSold){ok=false;note='This vehicle has been sold / is currently unavailable.'}
+    rows=`<div><span>Price</span><span>${fmt(c.price)}</span></div>`;
+    msg=`Hi Lanova, I’m interested in the ${c.name}${c.year?' ('+c.year+')':''} listed for ${fmt(c.price)}. Is it still available?`;
+  }else{
     if(!okDate){ok=false;note='Choose a valid pickup date and time in the search first.'}
     else if(tk){ok=false;note='This vehicle is currently booked / unavailable.'}
     rows=`<div><span>Weekly rate</span><span>${fmt(weekly)} / week</span></div>`+(okDate?`<div><span>Pickup</span><span>${$('#from').value} at ${lab($('#ptime').value)}</span></div><div class="t"><span>First week rental</span><span>${fmt(weekly)}</span></div>`:'');
     msg=`Hi Lanova, I’d like to book the ${c.name} starting ${$('#from').value} at ${lab($('#ptime').value)} (${fmt(weekly)} / week).`;
   }
-  $('#sheet').innerHTML=`<h2 id="mt">${c.name}</h2>${pic}<p class="specs">${spec}</p><div class="rows">${rows}</div>${note?`<p class="err" role="alert">${note}</p>`:''}<p class="specs">${sale?'Tap below to message us on WhatsApp about this car.':'Tap below to proceed with your booking request.'}</p><div class="actions"><button class="btn ghost" id="x">Close</button><a class="btn line" href="tel:${PH}">Call now</a>${sale?`<a class="btn" style="background:#25D366;color:#0B2A17" target="_blank" rel="noopener" href="${waLink(msg)}">Enquire on WhatsApp</a>`:(ok?`<button class="btn" id="proceedBooking">Proceed to Booking</button>`:'<button class="btn" disabled>Booked / Unavailable</button>')}</div>`;
+  const ctaBtn=sale
+    ?(isSold?'<button class="btn" disabled>Sold / Unavailable</button>':`<a class="btn" style="background:#25D366;color:#0B2A17" target="_blank" rel="noopener" href="${waLink(msg)}">Enquire on WhatsApp</a>`)
+    :(ok?`<button class="btn" id="proceedBooking">Proceed to Booking</button>`:'<button class="btn" disabled>Booked / Unavailable</button>');
+  $('#sheet').innerHTML=`<h2 id="mt">${c.name}</h2>${pic}<p class="specs">${spec}</p><div class="rows">${rows}</div>${note?`<p class="err" role="alert">${note}</p>`:''}<p class="specs">${sale?(isSold?'Browse our other vehicles for similar options.':'Tap below to message us on WhatsApp about this car.'):'Tap below to proceed with your booking request.'}</p><div class="actions"><button class="btn ghost" id="x">Close</button><a class="btn line" href="tel:${PH}">Call now</a>${ctaBtn}</div>`;
   $('#modal').classList.add('open');$('#x').onclick=close;
   if(!sale&&ok)$('#proceedBooking').onclick=()=>openBook(id);
   if(imgs.length>1){
@@ -209,7 +231,10 @@ function norm(d){const x=d.data()||{};const T=['Economy','SUV','Van','Premium'];
 
 function adminRender(){
   if(!ADMIN)return;
-  $('#alist').innerHTML=ALL.length?ALL.map(c=>`<div class="row ${c.available?'':'off'}"><span><b>${c.name}</b> <small>${c.mode==='sale'?'For sale':'For rent'} · ${c.type} · ${c.seats} seats · ${c.gear} · ${fmt(c.price)}${c.mode==='sale'?'':'/week'}${c.available?'':' · hidden/sold'}</small></span><span>${c.mode==='sale'&&c.available?`<button class="btn ok" data-a="sold" data-id="${esc(c.id)}">Mark as Sold</button> `:''}<button class="btn line" data-a="tog" data-id="${esc(c.id)}">${c.available?'Hide':'Show'}</button> <button class="btn line" data-a="edit" data-id="${esc(c.id)}">Edit</button> <button class="btn line" data-a="del" data-id="${esc(c.id)}">${delArm===c.id?'Click again to delete':'Delete'}</button></span></div>`).join(''):'<p class="specs">No vehicles yet. Fill in the form above and choose Add vehicle.</p>';
+  $('#alist').innerHTML=ALL.length?ALL.map(c=>{
+    const isSold=c.mode==='sale'&&(SOLD.has(String(c.id))||!c.available);
+    return `<div class="row ${c.available&&!isSold?'':'off'}"><span><b>${c.name}</b> <small>${c.mode==='sale'?'For sale':'For rent'} · ${c.type} · ${c.seats} seats · ${c.gear} · ${fmt(c.price)}${c.mode==='sale'?'':'/week'}${isSold?' · SOLD':(c.available?'':' · hidden')}</small></span><span>${c.mode==='sale'&&!isSold?`<button class="btn ok" data-a="sold" data-id="${esc(c.id)}">Mark as Sold</button> `:''}<button class="btn line" data-a="tog" data-id="${esc(c.id)}">${c.available?'Hide':'Show'}</button> <button class="btn line" data-a="edit" data-id="${esc(c.id)}">Edit</button> <button class="btn line" data-a="del" data-id="${esc(c.id)}">${delArm===c.id?'Click again to delete':'Delete'}</button></span></div>`;
+  }).join(''):'<p class="specs">No vehicles yet. Fill in the form above and choose Add vehicle.</p>';
   if(window.admDashboardUpdate)window.admDashboardUpdate();
 }
 
@@ -277,7 +302,7 @@ async function shrink(f){
 
 function openMarkSold(c){
   $('#sheet').innerHTML=`<h2 id="mt">Mark as Sold: ${esc(c.name)}</h2>
-  <p class="specs">This will hide the vehicle from the public list and record the sale in your dashboard and reports.</p>
+  <p class="specs">This will mark the vehicle as <b>Sold / Unavailable</b> on the public Cars page and record the sale in your dashboard and reports.</p>
   <label>Buyer full name <input id="sl_name" autocomplete="name" required></label>
   <label>Buyer phone <input id="sl_phone" type="tel" autocomplete="tel"></label>
   <label>Buyer email <input id="sl_email" type="email" autocomplete="email"></label>
@@ -295,6 +320,9 @@ function openMarkSold(c){
       const rec={kind:'sale',status:'completed',ref,car:c.name,carId:String(c.id),price,total:price,name,phone,email,at:Date.now()};
       await DB.collection('bookings').add(rec);
       await DB.doc('cars/'+c.id).update({available:false});
+      SOLD.add(String(c.id));
+      render();
+      adminRender();
       close();
     }catch(err){
       btn.disabled=false;btn.textContent='Confirm Sale';
@@ -557,7 +585,7 @@ window.admDashboardUpdate=function(){
   const pendingCount=BK.filter(b=>String(b.status||'pending').toLowerCase()==='pending').length;
   const rentFleet=ALL.filter(c=>(c.mode||'rent')==='rent');
   const availFleet=rentFleet.filter(c=>c.available&&!TAKEN.has(String(c.id))).length;
-  const forSaleCount=ALL.filter(c=>c.mode==='sale'&&c.available).length;
+  const forSaleCount=ALL.filter(c=>c.mode==='sale'&&c.available&&!SOLD.has(String(c.id))).length;
 
   $('#kpiRev').textContent=fmt(totalRev);
   if($('#kpiRentRev'))$('#kpiRentRev').textContent=fmt(rentRev);

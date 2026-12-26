@@ -334,7 +334,8 @@ function openMarkSold(c){
 function initAdmin(){
   $('#adminLink').hidden=false;$('#adminLinkM').hidden=false;route(false);
   DB.collection('bookings').onSnapshot(snap=>{bookRender(snap);loadTaken()},()=>{});
-  $('#blist').addEventListener('click',async e=>{
+
+  const handleBookingClick=async e=>{
     const b=e.target.closest('button[data-b]');if(!b)return;const id=b.dataset.id,a=b.dataset.b;
     try{
       if(a==='licence'){const item=BK.find(x=>x.id===id);if(item&&item.licencePath){const url=await api.licenceUrl(item.licencePath);window.open(url,'_blank','noopener')}return}
@@ -357,7 +358,10 @@ function initAdmin(){
       if(a==='approve'){b.disabled=false;b.textContent='Approve & send contract'}
       $('#aerr').textContent=err&&err.message?err.message:'That change did not save. Try again.';
     }
-  });
+  };
+  $('#blist').addEventListener('click',handleBookingClick);
+  $('#admRecent')?.addEventListener('click',handleBookingClick);
+
   $('#a_img').addEventListener('change',()=>{const files=[...$('#a_img').files];if(editImgs.length+files.length>10){$('#aerr').textContent='You can add up to 10 photos per vehicle.';$('#a_img').value=''}else $('#aerr').textContent='';thumbsDraw()});
   $('#a_thumbs').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;const i=+b.dataset.i;if(b.dataset.t==='del')editImgs.splice(i,1);else if(b.dataset.t==='cover'){const [u]=editImgs.splice(i,1);editImgs.unshift(u)}else if(b.dataset.t==='file-del'){const dt=new DataTransfer(),files=[...$('#a_img').files];files.forEach((f,k)=>{if(k!==i)dt.items.add(f)});$('#a_img').files=dt.files}thumbsDraw()});
   $('#a_clear').onclick=clearForm;$('#a_mode').onchange=adminMode;adminMode();

@@ -95,7 +95,7 @@ serve(async (req) => {
         .eq("id", b.vehicle_id);
     }
 
-    // 4. Send email via Resend
+    // 4. Send formal email via Resend with Royal Cobalt action button
     const emailRes = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -107,11 +107,33 @@ serve(async (req) => {
         to: [b.email],
         subject: `Action Required: Sign Your Rental Agreement (${b.ref})`,
         html: `
-          <p>Hi ${b.name},</p>
-          <p>Your booking request <b>${b.ref}</b> has been approved.</p>
-          <p>Please review and electronically sign your Lanova Car Rental Agreement using the secure link below (expires in 48 hours). <b>A payment link will only be sent after your contract is signed.</b></p>
-          <p><a href="${signLink}" style="display:inline-block;padding:12px 20px;background:#E8B13A;color:#14110A;text-decoration:none;border-radius:8px;font-weight:bold;">Review &amp; Sign Contract</a></p>
-          <p style="color:#666;font-size:13px;">If the button doesn't work, copy this link: ${signLink}</p>
+          <div style="font-family:Arial,Helvetica,sans-serif;color:#111827;max-width:600px;margin:0 auto;border:1px solid #E5E7EB;border-radius:8px;overflow:hidden;">
+            <div style="background:#0F172A;padding:20px 28px;border-bottom:3px solid #E8B13A;">
+              <div style="font-size:18px;font-weight:700;letter-spacing:0.12em;color:#FFFFFF;text-transform:uppercase;">Lanova Pty Ltd</div>
+              <div style="font-size:12px;color:#CBD5E1;margin-top:4px;">Melbourne, Victoria &middot; Vehicle Rental Agreement</div>
+            </div>
+            <div style="padding:28px;">
+              <p style="margin:0 0 14px;font-size:15px;">Hi ${b.name},</p>
+              <p style="margin:0 0 14px;font-size:15px;line-height:1.6;">
+                Your booking request <strong>${b.ref}</strong> has been approved. Please review and electronically sign your Lanova Car Rental Agreement using the secure link below.
+              </p>
+              <p style="margin:0 0 24px;font-size:14px;line-height:1.5;color:#4B5563;">
+                This signing link expires in <strong>48 hours</strong>. A payment link will only be issued after your contract is signed.
+              </p>
+              <p style="margin:0 0 24px;">
+                <a href="${signLink}"
+                   style="display:inline-block;padding:13px 26px;background:#1D4ED8;color:#FFFFFF;text-decoration:none;border-radius:6px;font-size:15px;font-weight:700;letter-spacing:0.01em;">
+                  Review &amp; Sign Contract
+                </a>
+              </p>
+              <p style="margin:0;color:#6B7280;font-size:12px;word-break:break-all;">
+                If the button does not work, copy and paste this link into your browser:<br />${signLink}
+              </p>
+            </div>
+            <div style="background:#F8FAFC;padding:14px 28px;border-top:1px solid #E5E7EB;font-size:12px;color:#64748B;">
+              Lanova Pty Ltd &middot; Melbourne, VIC &middot; 0425 298 365
+            </div>
+          </div>
         `,
       }),
     });
@@ -122,9 +144,12 @@ serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
-    return new Response(JSON.stringify({ error: err.message }), {
-      status: 400,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+    return new Response(
+      JSON.stringify({ error: err instanceof Error ? err.message : String(err) }),
+      {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
   }
 });

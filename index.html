@@ -97,7 +97,7 @@
   <!-- Admin Tabs -->
   <div class="adm-tabs" role="tablist" aria-label="Admin sections">
     <button class="chip tab adm-tab" type="button" role="tab" data-admtab="overview" aria-selected="true" aria-pressed="true">Dashboard</button>
-    <button class="chip tab adm-tab" type="button" role="tab" data-admtab="bookings" aria-selected="false" aria-pressed="false">Bookings &amp; Enquiries</button>
+    <button class="chip tab adm-tab" type="button" role="tab" data-admtab="bookings" aria-selected="false" aria-pressed="false">Bookings &amp; Sales</button>
     <button class="chip tab adm-tab" type="button" role="tab" data-admtab="fleet" aria-selected="false" aria-pressed="false">Fleet &amp; Cars</button>
     <button class="chip tab adm-tab" type="button" role="tab" data-admtab="reports" aria-selected="false" aria-pressed="false">Reports</button>
   </div>
@@ -105,15 +105,18 @@
   <!-- TAB 1: DASHBOARD OVERVIEW -->
   <div class="adm-pane" data-admpane="overview">
     <div class="kpi-grid" id="admKpis">
-      <div class="kpi-card"><span class="kpi-label">Total Revenue</span><strong class="kpi-val" id="kpiRev">$0</strong><small>Confirmed &amp; completed</small></div>
+      <div class="kpi-card"><span class="kpi-label">Total Revenue</span><strong class="kpi-val" id="kpiRev">$0</strong><small id="kpiRevSub">Rentals + Car Sales</small></div>
+      <div class="kpi-card"><span class="kpi-label">Rental Revenue</span><strong class="kpi-val" id="kpiRentRev">$0</strong><small>Confirmed &amp; completed rentals</small></div>
+      <div class="kpi-card"><span class="kpi-label">Car Sales Revenue</span><strong class="kpi-val kpi-gold" id="kpiSaleRev">$0</strong><small id="kpiSaleCount">0 vehicles sold</small></div>
       <div class="kpi-card"><span class="kpi-label">Active Rentals</span><strong class="kpi-val" id="kpiActive">0</strong><small>Currently on hire / in progress</small></div>
       <div class="kpi-card"><span class="kpi-label">Pending Approvals</span><strong class="kpi-val kpi-gold" id="kpiPending">0</strong><small>Awaiting contract review</small></div>
-      <div class="kpi-card"><span class="kpi-label">Available Fleet</span><strong class="kpi-val kpi-ok" id="kpiFleet">0 / 0</strong><small>Visible &amp; ready to rent</small></div>
+      <div class="kpi-card"><span class="kpi-label">Available Rental Fleet</span><strong class="kpi-val kpi-ok" id="kpiFleet">0 / 0</strong><small>Visible &amp; ready to rent</small></div>
+      <div class="kpi-card"><span class="kpi-label">Cars for Sale</span><strong class="kpi-val kpi-ok" id="kpiForSale">0</strong><small>Active sale listings</small></div>
     </div>
 
     <div class="chart-grid">
       <div class="chart-card">
-        <div class="chart-head"><h3>Revenue &amp; Bookings Trend</h3><span class="specs">Last 6 months</span></div>
+        <div class="chart-head"><h3>Rentals vs. Car Sales Revenue</h3><span class="specs">Last 6 months</span></div>
         <div class="chart-wrap"><canvas id="chartRevenue"></canvas></div>
       </div>
       <div class="chart-card">
@@ -124,15 +127,21 @@
 
     <div class="adm-panel-head">
       <h3>Recent Activity</h3>
-      <button class="btn line" type="button" data-go-tab="bookings">View all bookings</button>
+      <button class="btn line" type="button" data-go-tab="bookings">View all bookings &amp; sales</button>
     </div>
     <div id="admRecent"></div>
   </div>
 
-  <!-- TAB 2: BOOKINGS & ENQUIRIES -->
+  <!-- TAB 2: BOOKINGS, SALES & ENQUIRIES -->
   <div class="adm-pane" data-admpane="bookings" hidden>
     <div class="adm-filterbar">
-      <input id="bkSearch" type="search" placeholder="Search ref, customer, vehicle, email..." aria-label="Search bookings">
+      <input id="bkSearch" type="search" placeholder="Search ref, customer, vehicle, email..." aria-label="Search bookings and sales">
+      <select id="bkKind" aria-label="Filter by type">
+        <option value="all">All types</option>
+        <option value="booking">Rentals only</option>
+        <option value="sale">Car sales only</option>
+        <option value="enquiry">Enquiries only</option>
+      </select>
       <select id="bkFilter" aria-label="Filter by status">
         <option value="all">All statuses</option>
         <option value="pending">Pending review</option>
@@ -140,7 +149,7 @@
         <option value="signed">Signed</option>
         <option value="payment_link_sent">Payment link sent</option>
         <option value="paid">Paid / Active</option>
-        <option value="completed">Completed</option>
+        <option value="completed">Completed / Sold</option>
         <option value="cancelled">Cancelled</option>
       </select>
     </div>
@@ -173,10 +182,18 @@
   <div class="adm-pane" data-admpane="reports" hidden>
     <div class="report-card">
       <div>
-        <h3 style="margin-bottom:4px">Sales &amp; Booking Reports</h3>
-        <p class="specs" style="margin:0">Filter your records by date range and status, then download a CSV spreadsheet or print a formal PDF summary.</p>
+        <h3 style="margin-bottom:4px">Sales &amp; Rental Reports</h3>
+        <p class="specs" style="margin:0">Filter your records by type, date range, and status, then download a CSV spreadsheet or print a formal PDF summary.</p>
       </div>
       <div class="report-controls">
+        <label>Record Type
+          <select id="repKind">
+            <option value="all">All (Rentals, Sales &amp; Enquiries)</option>
+            <option value="booking">Rentals Only</option>
+            <option value="sale">Car Sales Only</option>
+            <option value="enquiry">Enquiries Only</option>
+          </select>
+        </label>
         <label>Date Range
           <select id="repRange">
             <option value="all">All Time</option>
@@ -202,8 +219,8 @@
       <div class="kpi-grid" style="margin-top:18px" id="repSummary">
         <div class="kpi-card"><span class="kpi-label">Records Found</span><strong class="kpi-val" id="repCount">0</strong></div>
         <div class="kpi-card"><span class="kpi-label">Report Total Value</span><strong class="kpi-val" id="repTotal">$0</strong></div>
-        <div class="kpi-card"><span class="kpi-label">Avg. Booking Value</span><strong class="kpi-val" id="repAvg">$0</strong></div>
-        <div class="kpi-card"><span class="kpi-label">Completed</span><strong class="kpi-val kpi-ok" id="repDone">0</strong></div>
+        <div class="kpi-card"><span class="kpi-label">Avg. Value</span><strong class="kpi-val" id="repAvg">$0</strong></div>
+        <div class="kpi-card"><span class="kpi-label">Completed / Sold</span><strong class="kpi-val kpi-ok" id="repDone">0</strong></div>
       </div>
     </div>
     <div id="repPreview" style="margin-top:16px"></div>

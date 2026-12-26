@@ -206,11 +206,13 @@ function openBook(id){
 function norm(d){const x=d.data()||{};const T=['Economy','SUV','Van','Premium'];
   const imgs=(Array.isArray(x.images)?x.images:[]).filter(u=>typeof u==='string'&&u.startsWith(SUPABASE_URL+'/storage/')).slice(0,10);const cov=typeof x.img==='string'&&x.img.startsWith(SUPABASE_URL+'/storage/')?x.img:'';if(!imgs.length&&cov)imgs.push(cov);
   return {id:d.id,images:imgs,name:String(x.name||'Vehicle').replace(/[<>&"']/g,'').slice(0,60),type:T.includes(x.type)?x.type:'Economy',seats:Math.max(1,+x.seats||5),gear:x.gear==='Manual'?'Manual':'Automatic',price:Math.max(0,+x.price||0),available:x.available!==false,mode:x.mode==='sale'?'sale':'rent',year:Math.max(0,+x.year||0),km:Math.max(0,+x.km||0),fuel:['Petrol','Diesel','Hybrid','Electric'].includes(x.fuel)?x.fuel:'Petrol',img:imgs[0]||''}}
+
 function adminRender(){
   if(!ADMIN)return;
-  $('#alist').innerHTML=ALL.length?ALL.map(c=>`<div class="row ${c.available?'':'off'}"><span><b>${c.name}</b> <small>${c.mode==='sale'?'For sale':'For rent'} · ${c.type} · ${c.seats} seats · ${c.gear} · ${fmt(c.price)}${c.mode==='sale'?'':'/week'}${c.available?'':' · hidden'}</small></span><span><button class="btn line" data-a="tog" data-id="${esc(c.id)}">${c.available?'Hide':'Show'}</button> <button class="btn line" data-a="edit" data-id="${esc(c.id)}">Edit</button> <button class="btn line" data-a="del" data-id="${esc(c.id)}">${delArm===c.id?'Click again to delete':'Delete'}</button></span></div>`).join(''):'<p class="specs">No vehicles yet. Fill in the form above and choose Add vehicle.</p>';
+  $('#alist').innerHTML=ALL.length?ALL.map(c=>`<div class="row ${c.available?'':'off'}"><span><b>${c.name}</b> <small>${c.mode==='sale'?'For sale':'For rent'} · ${c.type} · ${c.seats} seats · ${c.gear} · ${fmt(c.price)}${c.mode==='sale'?'':'/week'}${c.available?'':' · hidden/sold'}</small></span><span>${c.mode==='sale'&&c.available?`<button class="btn ok" data-a="sold" data-id="${esc(c.id)}">Mark as Sold</button> `:''}<button class="btn line" data-a="tog" data-id="${esc(c.id)}">${c.available?'Hide':'Show'}</button> <button class="btn line" data-a="edit" data-id="${esc(c.id)}">Edit</button> <button class="btn line" data-a="del" data-id="${esc(c.id)}">${delArm===c.id?'Click again to delete':'Delete'}</button></span></div>`).join(''):'<p class="specs">No vehicles yet. Fill in the form above and choose Add vehicle.</p>';
   if(window.admDashboardUpdate)window.admDashboardUpdate();
 }
+
 function adminMode(){const s=$('#a_mode').value==='sale';document.querySelectorAll('.adm .saleonly').forEach(e=>e.hidden=!s);document.querySelectorAll('.adm .rentonly2').forEach(e=>e.hidden=s);$('#a_plabel').textContent=s?'Sale price ('+CFG.currency+')':'Price per week ('+CFG.currency+')'}
 let photoPreviewUrls=[];
 function thumbsDraw(){
@@ -221,32 +223,40 @@ function thumbsDraw(){
   $('#a_thumbs').innerHTML=saved+pending+`<p class="specs" style="width:100%;margin:0">${editImgs.length+files.length} of 10 photos selected${editImgs.length+files.length?' · First photo is the cover':''}</p>`;
 }
 function clearForm(){editId=null;editImg='';editImgs=[];$('#a_img').value='';thumbsDraw();['a_name','a_price','a_year','a_km'].forEach(i=>$('#'+i).value='');$('#a_seats').value=5;$('#a_save').textContent='Add vehicle';$('#aerr').textContent='';$('#a_mode').value='rent';adminMode()}
+
 let BK=[],bkArm=null;
 function bookRender(snap){BK=snap.docs.flatMap(d=>Object.values(d.data()||{})).filter(b=>b&&b.ref).sort((a,b)=>(b.at||0)-(a.at||0));bkDraw();if(window.admDashboardUpdate)window.admDashboardUpdate()}
+
 function bkRow(b,hist){
-  const enq=b.kind==='enquiry';
-  const det=enq?'Enquiry · '+esc(b.msg||'No message'):'Pickup '+esc(b.from)+(b.pickupTime?' at '+esc(String(b.pickupTime).slice(0,5)):'');
+  const kind=String(b.kind||'booking').toLowerCase();
+  const enq=kind==='enquiry',isSale=kind==='sale';
+  const det=isSale?'Car sale':(enq?'Enquiry · '+esc(b.msg||'No message'):'Pickup '+esc(b.from)+(b.pickupTime?' at '+esc(String(b.pickupTime).slice(0,5)):''));
   const sRaw=String(b.status||'pending').toLowerCase();
-  const statusLabel=esc(sRaw.replace(/_/g,' '));
+  const statusLabel=isSale?'sold':esc(sRaw.replace(/_/g,' '));
   const btn=hist
     ? `<button class="btn line" data-b="del" data-id="${esc(b.id)}">${bkArm===b.id?'Click again to delete':'Delete'}</button>`
-    : `${b.status==='pending'?`<button class="btn" data-b="approve" data-id="${esc(b.id)}">Approve &amp; send contract</button>`:''} ${['approved','contract_sent','signed','paid','rented'].includes(b.status)?`<a class="btn line" href="inspection.html?ref=${encodeURIComponent(b.ref)}" target="_blank" rel="noopener">Return inspection</a>`:''} <button class="btn line" data-b="done" data-id="${esc(b.id)}">${enq?'Mark handled':'Mark completed'}</button> <button class="btn line" data-b="cancel" data-id="${esc(b.id)}">${enq?'Dismiss':'Reject / cancel'}</button>`;
-  return `<div class="row"><span><b>${esc(b.ref)}</b> · ${esc(b.car)} · <span class="sbadge ${esc(sRaw)}">${statusLabel}</span> <small>${det}</small></span><span>${esc(b.name)} · <a href="tel:${esc(String(b.phone).replace(/\D/g,''))}">${esc(b.phone)}</a>${b.email?' · '+esc(b.email):''}${b.street?' · '+esc([b.street,b.suburb,b.state,b.postcode].filter(Boolean).join(', ')):''}${b.dlNumber?' · DL: '+esc(b.dlNumber):''}${b.cardNumber?' · Licence Card: '+esc(b.cardNumber):''} · <b>${fmt(+b.total||+b.price||0)}</b> ${b.licencePath?`<button class="btn line" data-b="licence" data-id="${esc(b.id)}">View licence</button>`:''} ${btn}</span></div>`;
+    : `${b.status==='pending'&&!enq&&!isSale?`<button class="btn" data-b="approve" data-id="${esc(b.id)}">Approve &amp; send contract</button>`:''} ${['approved','contract_sent','signed','paid','rented'].includes(b.status)&&!isSale?`<a class="btn line" href="inspection.html?ref=${encodeURIComponent(b.ref)}" target="_blank" rel="noopener">Return inspection</a>`:''} <button class="btn line" data-b="done" data-id="${esc(b.id)}">${enq?'Mark handled':'Mark completed'}</button> <button class="btn line" data-b="cancel" data-id="${esc(b.id)}">${enq?'Dismiss':'Reject / cancel'}</button>`;
+  return `<div class="row"><span><b>${esc(b.ref)}</b> · ${esc(b.car)} · <span class="sbadge ${isSale?'completed':esc(sRaw)}">${statusLabel}</span> <small>${det}</small></span><span>${esc(b.name)}${b.phone?` · <a href="tel:${esc(String(b.phone).replace(/\D/g,''))}">${esc(b.phone)}</a>`:''}${b.email?' · '+esc(b.email):''}${b.street?' · '+esc([b.street,b.suburb,b.state,b.postcode].filter(Boolean).join(', ')):''}${b.dlNumber?' · DL: '+esc(b.dlNumber):''}${b.cardNumber?' · Licence Card: '+esc(b.cardNumber):''} · <b>${fmt(+b.total||+b.price||0)}</b> ${b.licencePath?`<button class="btn line" data-b="licence" data-id="${esc(b.id)}">View licence</button>`:''} ${btn}</span></div>`;
 }
+
 function bkDraw(){
   const wasOpen=$('#blist details')&&$('#blist details').open;
   const q=($('#bkSearch')?.value||'').trim().toLowerCase();
   const f=($('#bkFilter')?.value)||'all';
+  const k=($('#bkKind')?.value)||'all';
   const filtered=BK.filter(b=>{
     const s=String(b.status||'pending').toLowerCase();
+    const kind=String(b.kind||'booking').toLowerCase();
+    if(k!=='all'&&kind!==k)return false;
     if(f!=='all'&&s!==f)return false;
     if(!q)return true;
-    return [b.ref,b.car,b.name,b.email,b.phone,s].some(v=>String(v||'').toLowerCase().includes(q));
+    return [b.ref,b.car,b.name,b.email,b.phone,s,kind].some(v=>String(v||'').toLowerCase().includes(q));
   });
   const activeStatuses=['pending','approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented'];
   const act=filtered.filter(b=>activeStatuses.includes(b.status)),his=filtered.filter(b=>!activeStatuses.includes(b.status));
-  $('#blist').innerHTML=(act.length?act.map(b=>bkRow(b,false)).join(''):'<p class="specs">No active bookings or enquiries match your filter.</p>')+(his.length?`<details style="margin-top:18px"${wasOpen||f==='completed'||f==='cancelled'?' open':''}><summary>Completed and cancelled (${his.length})</summary>${his.map(b=>bkRow(b,true)).join('')}<p><button class="btn line" data-b="clear">${bkArm==='all'?'Click again to delete all':'Clear all history'}</button></p></details>`:'');
+  $('#blist').innerHTML=(act.length?act.map(b=>bkRow(b,false)).join(''):'<p class="specs">No active bookings or enquiries match your filter.</p>')+(his.length?`<details style="margin-top:18px"${wasOpen||f==='completed'||f==='cancelled'||k==='sale'?' open':''}><summary>Completed, sold and cancelled (${his.length})</summary>${his.map(b=>bkRow(b,true)).join('')}<p><button class="btn line" data-b="clear">${bkArm==='all'?'Click again to delete all':'Clear all history'}</button></p></details>`:'');
 }
+
 async function shrink(f){
   if(!f||!f.type||!f.type.startsWith('image/'))throw new Error('Please choose a valid vehicle image.');
   let bitmap,objectUrl;
@@ -264,6 +274,35 @@ async function shrink(f){
     return new File([blob],f.name.replace(/\.[^.]+$/,'')+'.jpg',{type:'image/jpeg',lastModified:Date.now()});
   }finally{if(bitmap&&bitmap.close)bitmap.close();if(objectUrl)URL.revokeObjectURL(objectUrl)}
 }
+
+function openMarkSold(c){
+  $('#sheet').innerHTML=`<h2 id="mt">Mark as Sold: ${esc(c.name)}</h2>
+  <p class="specs">This will hide the vehicle from the public list and record the sale in your dashboard and reports.</p>
+  <label>Buyer full name <input id="sl_name" autocomplete="name" required></label>
+  <label>Buyer phone <input id="sl_phone" type="tel" autocomplete="tel"></label>
+  <label>Buyer email <input id="sl_email" type="email" autocomplete="email"></label>
+  <label>Final sale price (${CFG.currency}) <input id="sl_price" type="number" min="0" step="100" value="${+c.price||0}" required></label>
+  <p class="err" id="err" role="alert"></p>
+  <div class="actions"><button class="btn ghost" id="x" type="button">Cancel</button><button class="btn ok" id="sl_ok" type="button">Confirm Sale</button></div>`;
+  $('#modal').classList.add('open');$('#sl_name').focus();$('#x').onclick=close;
+  $('#sl_ok').onclick=async()=>{
+    const name=$('#sl_name').value.trim(),phone=$('#sl_phone').value.trim(),email=$('#sl_email').value.trim(),price=+$('#sl_price').value;
+    if(name.length<2)return $('#err').textContent='Enter the buyer’s full name.';
+    if(!(price>0))return $('#err').textContent='Enter a valid sale price.';
+    const btn=$('#sl_ok');btn.disabled=true;btn.textContent='Saving…';
+    try{
+      const ref='SL-'+Math.random().toString(36).slice(2,8).toUpperCase();
+      const rec={kind:'sale',status:'completed',ref,car:c.name,carId:String(c.id),price,total:price,name,phone,email,at:Date.now()};
+      await DB.collection('bookings').add(rec);
+      await DB.doc('cars/'+c.id).update({available:false});
+      close();
+    }catch(err){
+      btn.disabled=false;btn.textContent='Confirm Sale';
+      $('#err').textContent=err&&err.message?err.message:'Could not record sale. Please try again.';
+    }
+  };
+}
+
 function initAdmin(){
   $('#adminLink').hidden=false;$('#adminLinkM').hidden=false;route(false);
   DB.collection('bookings').onSnapshot(snap=>{bookRender(snap);loadTaken()},()=>{});
@@ -298,6 +337,7 @@ function initAdmin(){
     const b=e.target.closest('button[data-a]');if(!b)return;const id=b.dataset.id,c=ALL.find(x=>x.id===id);if(!c)return;
     try{
       if(b.dataset.a==='tog')await DB.doc('cars/'+id).update({available:!c.available});
+      else if(b.dataset.a==='sold')return openMarkSold(c);
       else if(b.dataset.a==='edit'){editId=id;editImg=c.img;editImgs=[...(c.images||[])];thumbsDraw();$('#a_mode').value=c.mode;$('#a_year').value=c.year||'';$('#a_km').value=c.km||'';$('#a_fuel').value=c.fuel;adminMode();$('#a_name').value=c.name;$('#a_type').value=c.type;$('#a_seats').value=c.seats;$('#a_gear').value=c.gear;$('#a_price').value=c.price;$('#a_save').textContent='Save changes';$('#a_name').focus()}
       else if(delArm===id){delArm=null;await DB.doc('cars/'+id).delete()}
       else{delArm=id;adminRender()}
@@ -436,7 +476,7 @@ btn.onclick=()=>{t=cur()==='light'?'dark':'light';try{localStorage.setItem('them
 apply();})();
 render();
 
-// ---- Admin Dashboard Tabs, KPIs, Charts & Reports ----
+// ---- Admin Dashboard Tabs, KPIs, Charts & Reports (Rentals + Sales) ----
 let _revChart=null,_statChart=null;
 function admSwitchTab(name){
   document.querySelectorAll('.adm-tab').forEach(b=>{
@@ -453,11 +493,14 @@ document.addEventListener('click',e=>{
 });
 
 function getFilteredReport(){
+  const kind=($('#repKind')?.value)||'all';
   const range=($('#repRange')?.value)||'all';
   const st=($('#repStatus')?.value)||'all';
   const now=Date.now();
   const startOfMonth=new Date(new Date().getFullYear(),new Date().getMonth(),1).getTime();
   return BK.filter(b=>{
+    const bKind=String(b.kind||'booking').toLowerCase();
+    if(kind!=='all'&&bKind!==kind)return false;
     const ts=b.at||(b.from?new Date(b.from+'T00:00').getTime():0);
     if(range==='30'&&ts<now-30*864e5)return false;
     if(range==='90'&&ts<now-90*864e5)return false;
@@ -472,13 +515,15 @@ function getFilteredReport(){
 }
 
 function downloadCsvReport(rows){
-  const cols=['Ref','Kind','Status','Customer','Phone','Email','Vehicle','Pickup Date','Pickup Time','Weekly Rate','Total (AUD)','DL Number'];
+  const cols=['Ref','Type','Status','Customer','Phone','Email','Vehicle','Pickup / Sale Date','Pickup Time','Weekly Rate','Total (AUD)','DL Number'];
   const escCsv=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
   const lines=[cols.join(',')];
   rows.forEach(b=>{
+    const kind=String(b.kind||'booking').toLowerCase();
+    const dateStr=b.from||(b.at?iso(new Date(b.at)):'');
     lines.push([
-      b.ref,b.kind||'booking',b.status||'pending',b.name,b.phone,b.email,b.car,
-      b.from||'',b.pickupTime||'',b.weeklyRate||b.price||'',b.total||b.price||0,b.dlNumber||''
+      b.ref,kind,b.status||'pending',b.name,b.phone,b.email,b.car,
+      dateStr,b.pickupTime||'',kind==='sale'?'':(b.weeklyRate||b.price||''),b.total||b.price||0,b.dlNumber||''
     ].map(escCsv).join(','));
   });
   const blob=new Blob([lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});
@@ -491,10 +536,10 @@ function downloadCsvReport(rows){
 
 function printReport(rows){
   const total=rows.reduce((s,b)=>s+(+b.total||+b.price||0),0);
-  const trs=rows.map(b=>`<tr><td>${esc(b.ref)}</td><td>${esc(b.car)}</td><td>${esc(b.name)}</td><td>${esc(b.from||'—')}</td><td>${esc(String(b.status||'pending').replace(/_/g,' '))}</td><td style="text-align:right">${fmt(+b.total||+b.price||0)}</td></tr>`).join('');
+  const trs=rows.map(b=>`<tr><td>${esc(b.ref)}</td><td>${esc(String(b.kind||'booking').toUpperCase())}</td><td>${esc(b.car)}</td><td>${esc(b.name)}</td><td>${esc(b.from||(b.at?iso(new Date(b.at)):'—'))}</td><td>${esc(String(b.status||'pending').replace(/_/g,' '))}</td><td style="text-align:right">${fmt(+b.total||+b.price||0)}</td></tr>`).join('');
   const w=window.open('','_blank');
   if(!w)return;
-  w.document.write(`<!doctype html><html><head><title>Lanova Report</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#111}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:18px;font-size:13px}th,td{border:1px solid #d1d5db;padding:8px;text-align:left}th{background:#0F172A;color:#fff}.meta{color:#555;font-size:13px;margin-bottom:16px}.sum{font-weight:bold;font-size:15px;margin-top:14px;text-align:right}</style></head><body><h1>Lanova Pty Ltd — Sales &amp; Booking Report</h1><div class="meta">Generated: ${new Date().toLocaleString('en-AU',{timeZone:TZ})} (Melbourne time) · ${rows.length} record(s)</div><table><thead><tr><th>Ref</th><th>Vehicle</th><th>Customer</th><th>Pickup</th><th>Status</th><th style="text-align:right">Amount</th></tr></thead><tbody>${trs||'<tr><td colspan="6">No records match the selected filters.</td></tr>'}</tbody></table><div class="sum">Total Value: ${fmt(total)}</div></body></html>`);
+  w.document.write(`<!doctype html><html><head><title>Lanova Report</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#111}h1{margin:0 0 4px}table{width:100%;border-collapse:collapse;margin-top:18px;font-size:13px}th,td{border:1px solid #d1d5db;padding:8px;text-align:left}th{background:#0F172A;color:#fff}.meta{color:#555;font-size:13px;margin-bottom:16px}.sum{font-weight:bold;font-size:15px;margin-top:14px;text-align:right}</style></head><body><h1>Lanova Pty Ltd — Sales &amp; Rental Report</h1><div class="meta">Generated: ${new Date().toLocaleString('en-AU',{timeZone:TZ})} (Melbourne time) · ${rows.length} record(s)</div><table><thead><tr><th>Ref</th><th>Type</th><th>Vehicle</th><th>Customer</th><th>Date</th><th>Status</th><th style="text-align:right">Amount</th></tr></thead><tbody>${trs||'<tr><td colspan="7">No records match the selected filters.</td></tr>'}</tbody></table><div class="sum">Total Value: ${fmt(total)}</div></body></html>`);
   w.document.close();w.focus();setTimeout(()=>w.print(),250);
 }
 
@@ -502,19 +547,29 @@ window.admDashboardUpdate=function(){
   if(!ADMIN||!$('#kpiRev'))return;
   const revStatuses=new Set(['paid','paid_confirmed','confirmed','rented','completed']);
   const activeStatuses=new Set(['approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented']);
-  const rev=BK.filter(b=>revStatuses.has(String(b.status||'').toLowerCase())).reduce((s,b)=>s+(+b.total||+b.price||0),0);
-  const activeCount=BK.filter(b=>activeStatuses.has(String(b.status||'').toLowerCase())).length;
+
+  const rentRev=BK.filter(b=>String(b.kind||'booking').toLowerCase()==='booking'&&revStatuses.has(String(b.status||'').toLowerCase())).reduce((s,b)=>s+(+b.total||+b.price||0),0);
+  const saleRows=BK.filter(b=>String(b.kind||'').toLowerCase()==='sale'&&revStatuses.has(String(b.status||'').toLowerCase()));
+  const saleRev=saleRows.reduce((s,b)=>s+(+b.total||+b.price||0),0);
+  const totalRev=rentRev+saleRev;
+
+  const activeCount=BK.filter(b=>String(b.kind||'booking').toLowerCase()==='booking'&&activeStatuses.has(String(b.status||'').toLowerCase())).length;
   const pendingCount=BK.filter(b=>String(b.status||'pending').toLowerCase()==='pending').length;
   const rentFleet=ALL.filter(c=>(c.mode||'rent')==='rent');
   const availFleet=rentFleet.filter(c=>c.available&&!TAKEN.has(String(c.id))).length;
+  const forSaleCount=ALL.filter(c=>c.mode==='sale'&&c.available).length;
 
-  $('#kpiRev').textContent=fmt(rev);
+  $('#kpiRev').textContent=fmt(totalRev);
+  if($('#kpiRentRev'))$('#kpiRentRev').textContent=fmt(rentRev);
+  if($('#kpiSaleRev'))$('#kpiSaleRev').textContent=fmt(saleRev);
+  if($('#kpiSaleCount'))$('#kpiSaleCount').textContent=`${saleRows.length} vehicle${saleRows.length===1?'':'s'} sold`;
   $('#kpiActive').textContent=String(activeCount);
   $('#kpiPending').textContent=String(pendingCount);
   $('#kpiFleet').textContent=`${availFleet} / ${rentFleet.length}`;
+  if($('#kpiForSale'))$('#kpiForSale').textContent=String(forSaleCount);
 
   const rec=$('#admRecent');
-  if(rec)rec.innerHTML=BK.slice(0,5).map(b=>bkRow(b,!['pending','approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented'].includes(b.status))).join('')||'<p class="specs">No bookings yet.</p>';
+  if(rec)rec.innerHTML=BK.slice(0,5).map(b=>bkRow(b,!['pending','approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented'].includes(b.status))).join('')||'<p class="specs">No bookings or sales yet.</p>';
 
   const rRows=getFilteredReport();
   const rTotal=rRows.reduce((s,b)=>s+(+b.total||+b.price||0),0);
@@ -525,12 +580,12 @@ window.admDashboardUpdate=function(){
   if($('#repDone'))$('#repDone').textContent=String(rDone);
   if($('#repPreview')){
     $('#repPreview').innerHTML=rRows.length
-      ? `<div style="overflow-x:auto"><table class="rep-table"><thead><tr><th>Ref</th><th>Vehicle</th><th>Customer</th><th>Pickup</th><th>Status</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rRows.slice(0,50).map(b=>`<tr><td><b>${esc(b.ref)}</b></td><td>${esc(b.car)}</td><td>${esc(b.name)}</td><td>${esc(b.from||'—')}</td><td><span class="sbadge ${esc(String(b.status||'pending').toLowerCase())}">${esc(String(b.status||'pending').replace(/_/g,' '))}</span></td><td style="text-align:right">${fmt(+b.total||+b.price||0)}</td></tr>`).join('')}</tbody></table></div>`
+      ? `<div style="overflow-x:auto"><table class="rep-table"><thead><tr><th>Ref</th><th>Type</th><th>Vehicle</th><th>Customer</th><th>Date</th><th>Status</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rRows.slice(0,50).map(b=>`<tr><td><b>${esc(b.ref)}</b></td><td>${esc(String(b.kind||'booking').toUpperCase())}</td><td>${esc(b.car)}</td><td>${esc(b.name)}</td><td>${esc(b.from||(b.at?iso(new Date(b.at)):'—'))}</td><td><span class="sbadge ${esc(String(b.status||'pending').toLowerCase())}">${esc(String(b.kind)==='sale'?'sold':String(b.status||'pending').replace(/_/g,' '))}</span></td><td style="text-align:right">${fmt(+b.total||+b.price||0)}</td></tr>`).join('')}</tbody></table></div>`
       : '<p class="specs">No records match these report filters.</p>';
   }
 
   if(typeof Chart==='undefined')return;
-  const labels=[],revByMonth=[],cntByMonth=[];
+  const labels=[],rentByMonth=[],saleByMonth=[];
   const now=new Date();
   for(let i=5;i>=0;i--){
     const d=new Date(now.getFullYear(),now.getMonth()-i,1);
@@ -542,23 +597,23 @@ window.admDashboardUpdate=function(){
       const bd=new Date(ts);
       return bd.getFullYear()+'-'+String(bd.getMonth()+1).padStart(2,'0')===key;
     });
-    revByMonth.push(inM.reduce((s,b)=>s+(+b.total||+b.price||0),0));
-    cntByMonth.push(inM.length);
+    rentByMonth.push(inM.filter(b=>String(b.kind||'booking').toLowerCase()==='booking').reduce((s,b)=>s+(+b.total||+b.price||0),0));
+    saleByMonth.push(inM.filter(b=>String(b.kind||'').toLowerCase()==='sale').reduce((s,b)=>s+(+b.total||+b.price||0),0));
   }
   const rc=$('#chartRevenue');
   if(rc){
     if(_revChart)_revChart.destroy();
-    _revChart=new Chart(rc,{type:'bar',data:{labels,datasets:[{label:'Revenue (AUD)',data:revByMonth,backgroundColor:'rgba(37,99,235,.75)',borderRadius:6,yAxisID:'y'},{label:'Bookings',data:cntByMonth,type:'line',borderColor:'#E8B13A',backgroundColor:'#E8B13A',tension:.3,yAxisID:'y1'}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,grid:{color:'rgba(148,163,184,.18)'}},y1:{beginAtZero:true,position:'right',grid:{display:false},ticks:{precision:0}}},plugins:{legend:{position:'bottom'}}}});
+    _revChart=new Chart(rc,{type:'bar',data:{labels,datasets:[{label:'Rental Revenue (AUD)',data:rentByMonth,backgroundColor:'rgba(37,99,235,.8)',borderRadius:6},{label:'Car Sales Revenue (AUD)',data:saleByMonth,backgroundColor:'rgba(232,177,58,.9)',borderRadius:6}]},options:{responsive:true,maintainAspectRatio:false,scales:{y:{beginAtZero:true,grid:{color:'rgba(148,163,184,.18)'}}},plugins:{legend:{position:'bottom'}}}});
   }
   const sc=$('#chartStatus');
   if(sc){
-    const buckets={Pending:0,Contract:0,Active:0,Completed:0,Cancelled:0};
+    const buckets={Pending:0,Contract:0,Active:0,'Completed / Sold':0,Cancelled:0};
     BK.forEach(b=>{
       const s=String(b.status||'pending').toLowerCase();
       if(s==='pending')buckets.Pending++;
       else if(['approved','contract_sent','signed','payment_link_sent'].includes(s))buckets.Contract++;
       else if(['paid','paid_confirmed','confirmed','rented'].includes(s))buckets.Active++;
-      else if(s==='completed')buckets.Completed++;
+      else if(s==='completed')buckets['Completed / Sold']++;
       else buckets.Cancelled++;
     });
     if(_statChart)_statChart.destroy();
@@ -566,10 +621,12 @@ window.admDashboardUpdate=function(){
   }
 };
 
+$('#repKind')?.addEventListener('change',()=>window.admDashboardUpdate());
 $('#repRange')?.addEventListener('change',()=>window.admDashboardUpdate());
 $('#repStatus')?.addEventListener('change',()=>window.admDashboardUpdate());
 $('#repCsvBtn')?.addEventListener('click',()=>downloadCsvReport(getFilteredReport()));
 $('#repPrintBtn')?.addEventListener('click',()=>printReport(getFilteredReport()));
 $('#quickReportBtn')?.addEventListener('click',()=>{admSwitchTab('reports');downloadCsvReport(getFilteredReport())});
+$('#bkKind')?.addEventListener('change',bkDraw);
 $('#bkSearch')?.addEventListener('input',bkDraw);
 $('#bkFilter')?.addEventListener('change',bkDraw);

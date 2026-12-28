@@ -37,6 +37,8 @@ const toBk=r=>({
       contractEnvelopeId:r.contract_envelope_id,
       contractSignedAt:r.contract_signed_at,
       paymentLinkUrl:r.payment_link_url,
+      paidAt:r.paid_at,
+      stripeSessionId:r.stripe_session_id,
       at:Date.parse(r.created_at)
     }
   })
@@ -78,6 +80,10 @@ const sbDB={
 };
 
 async function saveBooking(rec){
+  const weekly = Number(rec.weeklyRate ?? rec.price ?? 0) || null;
+  const bond = Number(rec.bond ?? 0) || null;
+  const total = Number(rec.total ?? (weekly != null ? weekly + (bond || 0) : 0)) || null;
+
   const {error}=await sb.from('bookings').insert({
     kind:rec.kind||'booking',
     ref:rec.ref,
@@ -98,8 +104,10 @@ async function saveBooking(rec){
     dl_number:rec.dlNumber||null,
     card_number:rec.cardNumber||null,
     licence_path:rec.licensePath||null,
-    bond:rec.bond||null,
-    weekly_rate:rec.weeklyRate||null,
+    bond,
+    weekly_rate:weekly,
+    price:weekly,
+    total,
     weeks:rec.weeks||null
   });
   if(error)throw error;
@@ -119,7 +127,7 @@ const api={
     const {data:rows}=await sb
       .from('bookings')
       .select('car_id')
-      .in('status',['pending','approved','contract_sent','signed','paid','rented'])
+      .in('status',['pending','approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented','inspection_failed'])
       .lt('from_date',to)
       .gt('to_date',from);
     return (rows||[]).map(r=>String(r.car_id)).filter(Boolean);

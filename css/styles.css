@@ -396,10 +396,12 @@ nav ul a[aria-current="page"]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--a
 .report-btns{display:flex;flex-wrap:wrap;gap:10px;margin-left:auto}
 .sbadge{display:inline-block;font-size:11.5px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;padding:3px 9px;border-radius:99px;background:color-mix(in srgb,var(--muted) 18%,transparent);color:var(--ink)}
 .sbadge.pending{background:color-mix(in srgb,var(--accent) 22%,transparent);color:var(--accent)}
-.sbadge.contract_sent,.sbadge.signed,.sbadge.payment_link_sent{background:color-mix(in srgb,var(--cobalt) 22%,transparent);color:#93C5FD}
-:root[data-theme="light"] .sbadge.contract_sent,:root[data-theme="light"] .sbadge.signed,:root[data-theme="light"] .sbadge.payment_link_sent{color:var(--cobalt)}
-.sbadge.paid,.sbadge.confirmed,.sbadge.rented,.sbadge.completed{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
-.sbadge.cancelled{background:color-mix(in srgb,var(--danger) 20%,transparent);color:var(--danger)}
+.sbadge.approved,.sbadge.contract_sent,.sbadge.signed,.sbadge.contract_signed{background:color-mix(in srgb,var(--cobalt) 22%,transparent);color:#93C5FD}
+:root[data-theme="light"] .sbadge.approved,:root[data-theme="light"] .sbadge.contract_sent,:root[data-theme="light"] .sbadge.signed,:root[data-theme="light"] .sbadge.contract_signed{color:var(--cobalt)}
+.sbadge.payment_link_sent{background:rgba(249,115,22,0.16);color:#F97316;border:1px solid rgba(249,115,22,0.45)}
+.sbadge.paid,.sbadge.paid_confirmed,.sbadge.confirmed{background:#16A34A;color:#FFFFFF}
+.sbadge.rented,.sbadge.completed{background:color-mix(in srgb,var(--ok) 20%,transparent);color:var(--ok)}
+.sbadge.cancelled,.sbadge.inspection_failed{background:color-mix(in srgb,var(--danger) 20%,transparent);color:var(--danger)}
 .rep-table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .rep-table th,.rep-table td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left}
 .rep-table th{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);background:var(--panel)}

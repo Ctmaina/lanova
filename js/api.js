@@ -37,8 +37,12 @@ const toBk=r=>({
       contractEnvelopeId:r.contract_envelope_id,
       contractSignedAt:r.contract_signed_at,
       paymentLinkUrl:r.payment_link_url,
+      amountPaid:r.amount_paid,
+      bondRefundedAmount:r.bond_refunded_amount,
+      bondRefundedAt:r.bond_refunded_at,
       paidAt:r.paid_at,
       stripeSessionId:r.stripe_session_id,
+      stripePaymentIntentId:r.stripe_payment_intent_id,
       at:Date.parse(r.created_at)
     }
   })
@@ -108,6 +112,8 @@ async function saveBooking(rec){
     weekly_rate:weekly,
     price:weekly,
     total,
+    amount_paid:0,
+    bond_refunded_amount:0,
     weeks:rec.weeks||null
   });
   if(error)throw error;

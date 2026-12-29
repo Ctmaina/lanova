@@ -157,6 +157,15 @@ async function finishInspection(passed) {
       throw new Error(data.error || `Request failed (${res.status})`);
     }
 
+    // Keep inspection_status in sync for the Admin Dashboard bond-refund lock
+    await sb
+      .from('bookings')
+      .update({
+        inspection_status: passed ? 'passed' : 'failed',
+        status: passed ? 'completed' : 'inspection_failed',
+      })
+      .eq('ref', ref);
+
     if (passed) {
       const extras = [];
       if (data.subscription_cancelled) extras.push('weekly billing stopped');

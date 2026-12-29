@@ -43,6 +43,7 @@ const toBk=r=>({
       paidAt:r.paid_at,
       stripeSessionId:r.stripe_session_id,
       stripePaymentIntentId:r.stripe_payment_intent_id,
+      inspectionStatus:r.inspection_status,
       at:Date.parse(r.created_at)
     }
   })
@@ -114,6 +115,7 @@ async function saveBooking(rec){
     total,
     amount_paid:0,
     bond_refunded_amount:0,
+    inspection_status:'pending',
     weeks:rec.weeks||null
   });
   if(error)throw error;
@@ -125,7 +127,6 @@ const api={
   signOut:()=>sb.auth.signOut(),
   resetPassword:(email)=>sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname}),
   updatePassword:(password)=>sb.auth.updateUser({password}),
-  // ids of cars already booked between two dates (falls back to direct query if RPC fails)
   takenCars:async(from,to)=>{
     const {data,error}=await sb.rpc('taken_cars',{p_from:from,p_to:to});
     if(!error&&Array.isArray(data))return data.map(String);
@@ -138,7 +139,6 @@ const api={
       .gt('to_date',from);
     return (rows||[]).map(r=>String(r.car_id)).filter(Boolean);
   },
-  // triggers the Supabase Edge Function to draft and send the contract
   sendContract:async(bookingId)=>{
     const {data,error}=await sb.functions.invoke('send-contract',{body:{bookingId}});
     if(error){
@@ -151,38 +151,21 @@ const api={
     }
     return data;
   },
-  // uploads a car photo and returns its public web address
   uploadPhoto: async f => {
-    if (!f || !f.size) {
-      throw new Error("Please select a valid photo.");
-    }
-    if (f.size > 20 * 1024 * 1024) {
-      throw new Error("Photo exceeds the 20 MB maximum upload limit.");
-    }
+    if (!f || !f.size) throw new Error("Please select a valid photo.");
+    if (f.size > 20 * 1024 * 1024) throw new Error("Photo exceeds the 20 MB maximum upload limit.");
     const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
-    if (!allowedTypes.includes(f.type)) {
-      throw new Error("Please upload a JPEG, PNG or WebP image.");
-    }
-    const extension = {
-      "image/jpeg": "jpg",
-      "image/png": "png",
-      "image/webp": "webp"
-    }[f.type];
+    if (!allowedTypes.includes(f.type)) throw new Error("Please upload a JPEG, PNG or WebP image.");
+    const extension = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[f.type];
     const path = `${crypto.randomUUID()}.${extension}`;
-    const { error } = await sb.storage
-      .from("car-photos")
-      .upload(path, f, {
-        contentType: f.type,
-        cacheControl: "31536000",
-        upsert: false
-      });
-    if (error) {
-      throw new Error("Photo upload failed: " + error.message);
-    }
+    const { error } = await sb.storage.from("car-photos").upload(path, f, {
+      contentType: f.type,
+      cacheControl: "31536000",
+      upsert: false
+    });
+    if (error) throw new Error("Photo upload failed: " + error.message);
     const { data } = sb.storage.from("car-photos").getPublicUrl(path);
-    if (!data || !data.publicUrl) {
-      throw new Error("Photo uploaded, but its URL could not be retrieved.");
-    }
+    if (!data || !data.publicUrl) throw new Error("Photo uploaded, but its URL could not be retrieved.");
     return data.publicUrl;
   },
   uploadLicence: async (f, ref) => {

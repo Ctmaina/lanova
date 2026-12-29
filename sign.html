@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en-AU">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -23,7 +23,7 @@
       color: var(--ink);
       line-height: 1.55;
     }
-    .container { max-width: 820px; margin: 0 auto; }
+    .container { max-width: 840px; margin: 0 auto; }
     .status-card {
       background: #181b22;
       color: #f3f4f6;
@@ -46,9 +46,10 @@
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
+      gap: 16px;
       border-bottom: 2px solid var(--ink);
       padding-bottom: 18px;
-      margin-bottom: 26px;
+      margin-bottom: 24px;
     }
     .letterhead h1 { margin: 0; font-size: 24px; letter-spacing: 0.04em; text-transform: uppercase; }
     .letterhead .sub { font-family: system-ui, -apple-system, sans-serif; font-size: 12px; color: var(--muted); margin-top: 4px; }
@@ -67,22 +68,48 @@
       font-weight: bold;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      margin: 18px 0 22px;
+      margin: 16px 0 20px;
+    }
+    h3 {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: #111827;
+      margin: 22px 0 8px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid var(--border);
     }
     .details-table {
       width: 100%;
       border-collapse: collapse;
-      margin: 18px 0 26px;
+      margin: 8px 0 18px;
       font-family: system-ui, -apple-system, sans-serif;
-      font-size: 14px;
+      font-size: 13.5px;
     }
-    .details-table th, .details-table td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; }
-    .details-table th { background: #f8f9fb; width: 32%; color: #374151; font-weight: 600; }
-    .clause { margin-bottom: 16px; font-size: 14.5px; }
-    .clause strong { text-transform: uppercase; font-size: 13px; letter-spacing: 0.03em; }
+    .details-table th, .details-table td {
+      border: 1px solid var(--border);
+      padding: 8px 11px;
+      text-align: left;
+    }
+    .details-table th { background: #f8f9fb; width: 34%; color: #374151; font-weight: 600; }
+    .details-table td.num, .details-table th.num { text-align: right; }
+    .note {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12.5px;
+      color: #4b5563;
+      margin: 6px 0 14px;
+    }
+    .terms-list {
+      padding-left: 20px;
+      margin: 10px 0 18px;
+      font-size: 13.5px;
+    }
+    .terms-list li { margin-bottom: 10px; }
+    .terms-list strong { font-family: system-ui, -apple-system, sans-serif; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.02em; }
     .signature-section {
-      margin-top: 32px;
-      padding-top: 22px;
+      margin-top: 28px;
+      padding-top: 20px;
       border-top: 2px solid var(--ink);
       font-family: system-ui, -apple-system, sans-serif;
     }
@@ -96,7 +123,7 @@
     canvas#sigPad { width: 100%; height: 180px; display: block; cursor: crosshair; touch-action: none; }
     .sig-actions { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
     .btn-link { background: none; border: none; color: #4b5563; text-decoration: underline; cursor: pointer; font-size: 13px; padding: 0; }
-    .consent { display: flex; gap: 10px; align-items: flex-start; margin: 20px 0; font-size: 13.5px; color: #374151; }
+    .consent { display: flex; gap: 10px; align-items: flex-start; margin: 18px 0; font-size: 13.5px; color: #374151; }
     .btn-primary {
       width: 100%;
       padding: 14px 20px;
@@ -138,40 +165,97 @@
       <div class="letterhead">
         <div>
           <h1>Lanova Pty Ltd</h1>
-          <div class="sub">Vehicle Rental &amp; Fleet Services</div>
+          <div class="sub">
+            Vehicle Rental &amp; Fleet Services &middot; Melbourne, Victoria, Australia<br>
+            Phone: 0425 298 365 &middot; Email: lanovaptyltd@gmail.com
+          </div>
         </div>
         <div class="ref-badge" id="bRef">REF: —</div>
       </div>
 
-      <div class="doc-title">Vehicle Rental Agreement</div>
+      <div class="doc-title">Car Rental Agreement &amp; Terms and Conditions</div>
 
-      <p style="font-size:14.5px;">
-        This Vehicle Rental Agreement (“Agreement”) is entered into on
-        <span id="todayDate">—</span> between <strong>Lanova Pty Ltd</strong> (“Owner”) and the
-        undersigned customer (“Renter”) listed below.
+      <p style="font-size:14px;margin-top:0;">
+        This Car Rental Agreement (“Agreement”) is entered into on
+        <strong id="todayDate">—</strong> between <strong>Lanova Pty Ltd</strong> (“Rentor”) and the
+        undersigned customer (“Rentee”) listed below.
       </p>
 
+      <h3>1. Registered Operator Details (Rentor)</h3>
       <table class="details-table">
-        <tr><th>Renter Name</th><td id="bName">—</td></tr>
-        <tr><th>Email Address</th><td id="bEmail">—</td></tr>
-        <tr><th>Phone</th><td id="bPhone">—</td></tr>
-        <tr><th>Vehicle</th><td id="bVehicle">—</td></tr>
-        <tr><th>Pickup / Return Dates</th><td id="bDates">—</td></tr>
-        <tr><th>Total Rental Fee</th><td id="bTotal">—</td></tr>
+        <tr><th>Name</th><td>Lanova Pty Ltd</td></tr>
+        <tr><th>Location</th><td>Melbourne, Victoria</td></tr>
+        <tr><th>Contact</th><td>0425 298 365</td></tr>
+        <tr><th>Email</th><td>lanovaptyltd@gmail.com</td></tr>
       </table>
 
-      <div class="clause">
-        <strong>1. Use of Vehicle.</strong> The Renter agrees to operate the vehicle strictly in accordance with all applicable traffic laws and solely for lawful personal or authorized business purposes. Subleasing, racing, off-road use, or driving under the influence is strictly prohibited.
-      </div>
-      <div class="clause">
-        <strong>2. Condition &amp; Return.</strong> The Renter acknowledges receiving the vehicle in good mechanical and cosmetic condition and agrees to return it on the agreed date and time in the same condition, subject to normal wear and tear. Late returns may incur additional daily charges.
-      </div>
-      <div class="clause">
-        <strong>3. Insurance, Damage &amp; Liability.</strong> The Renter is responsible for any damage, theft, loss, traffic fines, or tolls incurred during the rental period, subject to any selected coverage terms. Accidents or damage must be reported to the Owner immediately.
-      </div>
-      <div class="clause">
-        <strong>4. Payment &amp; Electronic Execution.</strong> A payment link will be issued only upon execution of this Agreement. By signing below, the Renter consents to electronic execution and agrees that this sealed agreement and its verification code constitute a binding record.
-      </div>
+      <h3>2. Rentee Details</h3>
+      <table class="details-table">
+        <tr><th>Full Name</th><td id="bName">—</td></tr>
+        <tr><th>Address</th><td id="bAddress">—</td></tr>
+        <tr><th>Phone</th><td id="bPhone">—</td></tr>
+        <tr><th>Email Address</th><td id="bEmail">—</td></tr>
+        <tr><th>Driver Licence No.</th><td id="bDL">—</td></tr>
+        <tr><th>Licence Card No.</th><td id="bCard">—</td></tr>
+      </table>
+
+      <h3>3. Vehicle Details</h3>
+      <table class="details-table">
+        <tr><th>Vehicle</th><td id="bVehicle">—</td></tr>
+        <tr><th>Registration</th><td id="bRego">—</td></tr>
+        <tr><th>Pickup Date &amp; Time</th><td id="bPickup">—</td></tr>
+        <tr><th>Initial Term End Date</th><td id="bReturn">—</td></tr>
+      </table>
+      <p class="note"><em>NOTE: The parties choose the above stated addresses as their physical addresses for service of legal proceedings.</em></p>
+
+      <h3>4. Rental Fee, Bond &amp; Schedule of Charges</h3>
+      <p style="font-size:13.5px;margin:6px 0 10px;">
+        The Rentee agrees to pay a weekly rental rate of <strong id="bWeekly">—</strong> (including GST),
+        plus a refundable security bond of <strong id="bBond">—</strong>.
+        The initial amount due upon signing is <strong id="bTotal">—</strong>.
+        All prices are inclusive of GST. Insurance covers driving within <strong>Victoria only</strong>.
+      </p>
+      <table class="details-table">
+        <thead>
+          <tr><th style="width:68%;">Charge Item</th><th class="num" style="width:32%;">Amount (AUD, incl. GST)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>4.1 Standard Excess for Rentee</td><td class="num">$2,000.00</td></tr>
+          <tr><td>4.2 Age Excess (additional if under 25 years of age)</td><td class="num">$500.00</td></tr>
+          <tr><td>4.3 Unlisted Driver Excess (additional)</td><td class="num">$5,000.00</td></tr>
+          <tr><td>4.4 Admin Fee</td><td class="num">$165.00</td></tr>
+          <tr><td>4.5 Rego Recovery Fee (daily, if applicable)</td><td class="num">$8.80</td></tr>
+          <tr><td>4.6 Roadside Assistance (daily, if applicable)</td><td class="num">$11.00</td></tr>
+          <tr><td>4.7 Cleaning Fee (if returned excessively dirty)</td><td class="num">$110.00</td></tr>
+          <tr><td>4.8 Excess Reduction (daily, optional)</td><td class="num">$44.00</td></tr>
+          <tr><td>4.9 Traffic Fine / Toll Admin Fee (per notice)</td><td class="num">$10.00</td></tr>
+          <tr><td>4.10 Refuelling Charge (if not returned full)</td><td class="num">$20.00 + fuel/L</td></tr>
+        </tbody>
+      </table>
+
+      <h3>5. Return of Vehicle &amp; Fuel Requirement</h3>
+      <p style="font-size:13.5px;margin:6px 0 12px;">
+        The Vehicle must be returned to the agreed pickup location with a <strong>full tank of fuel</strong>.
+        Failure to return with a full tank will incur a refuelling charge of <strong>$20.00 + fuel cost per litre</strong>.
+      </p>
+
+      <h3>Terms and Conditions of Service</h3>
+      <ol class="terms-list">
+        <li><strong>Definitions &amp; Interpretation.</strong> Headings are for convenience only. Singular includes plural and vice versa. Where a deadline falls on a Saturday, Sunday, or public holiday in Victoria, it moves to the next business day. In any conflict between words and figures, words prevail. All amounts are inclusive of GST unless stated otherwise. “Agreement” means this Car Rental Agreement between Lanova Pty Ltd (“Rentor”) and the named customer (“Rentee”). “Fair Value” means the average between trade and retail value in current Australian vehicle market guides.</li>
+        <li><strong>Duration.</strong> This Agreement commences on the Delivery Date and continues on a weekly basis until the Vehicle is returned, all amounts owed are settled, and the Rentor completes the return inspection.</li>
+        <li><strong>Ownership &amp; Use.</strong> The Rentor remains the sole owner of the Vehicle at all times. The Rentee must keep the Vehicle at the address stated in Section 2 when not in use, notify the Rentor in writing of any change of address, comply with all Victorian Road Traffic Laws, lock all doors/windows and activate the alarm/immobilizer when unattended, and keep the keys in their possession. The Rentee must <strong>not</strong>: (a) allow any unauthorised person to drive; (b) drive under the influence of alcohol, strong medication, or unlawful drugs; (c) drive recklessly, negligently, or off sealed bitumen roads; (d) modify, tamper with, or neglect the Vehicle; (e) use the Vehicle in any commercial activity without prior written consent; or (f) take the Vehicle outside Victoria without prior written consent.</li>
+        <li><strong>Vehicle Maintenance &amp; Tracking.</strong> The Rentee must maintain the Vehicle in a good, roadworthy condition and must not remove or tamper with any GPS tracker or immobilizer. Costs of fuel, oil, and everyday consumables are the Rentee’s responsibility. Scheduled servicing must be performed by a manufacturer-approved or Rentor-approved service provider. Failure to present the Vehicle for recommended servicing makes the Rentee liable for reinstatement costs plus a $500 administration fee.</li>
+        <li><strong>Distance &amp; Odometer.</strong> Kilometres are unlimited unless otherwise specified in writing. The odometer (and any fitted tracking system) is used to verify distance travelled. Any suspected odometer malfunction must be reported immediately.</li>
+        <li><strong>Collision Damage, Theft or Total Loss.</strong> Within <strong>24 hours</strong> of any accident or theft, the Rentee must notify the Rentor by phone and in writing, report the incident to Victoria Police and supply the police case number, and record the details of all parties and witnesses. The Rentee must not admit liability or settle any claim without the Rentor’s consent. Only a tow truck or repairer approved by the Rentor or its insurer may be used. If the Vehicle is written off or suffers reduced value from damage, the Rentee is responsible for the difference between Fair Value and any insurance payout, subject to applicable Excess/Waivers.</li>
+        <li><strong>Fines, Penalties &amp; Tolls.</strong> The Rentee is responsible for all road traffic fines, parking infringements, penalties, and road tolls incurred during the rental period, plus a <strong>$10.00 administration fee</strong> per fine or toll notice. Receiving 12 or more traffic fines in a 12-month period is a material breach entitling the Rentor to terminate immediately.</li>
+        <li><strong>Damage &amp; Loss Liability Waiver.</strong> Liability for accident damage or theft is limited by the applicable Excess listed in Section 4, provided the Rentee complies with this Agreement. Windscreen, glass, and tyre damage are not covered unless expressly stated in writing. If an insurance claim is declined due to the Rentee’s breach of this Agreement or policy conditions, the Rentee is liable for the full loss or damage.</li>
+        <li><strong>Return of the Vehicle &amp; Bond Refund.</strong> Upon expiry or termination, the Rentee must return the Vehicle with all keys, accessories, service/warranty books, spare wheel, jack, and tools. The Rentor will conduct a <strong>7-point return inspection</strong> (starts and drives well, no missing parts, no broken parts, spare parts present, no new scratches/dents, clean and tidy, fully fuelled). Once the Vehicle passes inspection, the Rentor will release the Vehicle back to available status, stop weekly billing, and initiate the refundable bond refund. Costs for repairs, missing items, excess cleaning, or refuelling (fair wear and tear excluded) will be deducted from the bond, with any shortfall payable by the Rentee. Late returns may incur an additional 20% late-return penalty on the applicable rental amount.</li>
+        <li><strong>Area of Use.</strong> All vehicles must remain within the <strong>State of Victoria</strong> unless prior written consent is granted. Driving outside Victoria or on unsealed roads/4WD tracks breaches this Agreement and voids all liability waivers.</li>
+        <li><strong>Indemnities.</strong> The Rentee indemnifies the Rentor against all fines, penalties, levies, and third-party claims arising from the Rentee’s use of the Vehicle where not covered by insurance.</li>
+        <li><strong>General.</strong> This Agreement is the entire agreement between the parties. Any amendment, extension, or waiver must be in writing and signed by both parties. No waiver of one breach operates as a waiver of any future breach.</li>
+        <li><strong>Governing Law &amp; Jurisdiction.</strong> This Agreement is governed by the laws of <strong>Victoria, Australia</strong>, and both parties submit to the non-exclusive jurisdiction of the courts of Victoria.</li>
+        <li><strong>Acknowledgement &amp; Electronic Execution.</strong> A payment link will be issued only upon execution of this Agreement. By signing below, the Rentee acknowledges having read and understood all Terms and Conditions and agrees that this sealed agreement and its verification code constitute a binding record.</li>
+      </ol>
 
       <div class="signature-section">
         <div style="font-weight:600;font-size:14px;">Renter Electronic Signature</div>
@@ -185,7 +269,7 @@
 
         <label class="consent">
           <input type="checkbox" id="agreeCheck" />
-          <span>I have read and agree to all terms and conditions of this Vehicle Rental Agreement and confirm that my electronic signature carries the same legal effect as a handwritten signature.</span>
+          <span>I have read and agree to all terms and conditions of this Car Rental Agreement and confirm that my electronic signature carries the same legal effect as a handwritten signature.</span>
         </label>
 
         <button type="button" class="btn-primary" id="submitBtn">Sign &amp; Seal Agreement</button>
@@ -201,6 +285,11 @@
     const token = params.get("token");
 
     const $ = (id) => document.getElementById(id);
+    const fmtAUD = (val) => {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return "—";
+      return new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" }).format(n);
+    };
 
     function showError(msg) {
       $("loading").classList.add("hidden");
@@ -218,15 +307,35 @@
 
         const b = data.booking || data;
         $("bRef").textContent = `REF: ${b.ref || "—"}`;
-        $("todayDate").textContent = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+        $("todayDate").textContent = new Date().toLocaleDateString("en-AU", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        });
+
         $("bName").textContent = b.name || "—";
-        $("bEmail").textContent = b.email || "—";
+        const addr = [b.street, b.suburb, b.state, b.postcode].filter(Boolean).join(", ");
+        $("bAddress").textContent = addr || "—";
         $("bPhone").textContent = b.phone || "—";
+        $("bEmail").textContent = b.email || "—";
+        $("bDL").textContent = b.dl_number || b.dlNumber || "—";
+        $("bCard").textContent = b.card_number || b.cardNumber || "—";
+
         $("bVehicle").textContent = b.car_name || b.vehicle || b.car || "—";
+        $("bRego").textContent = b.rego || b.registration || "As listed at pickup";
         const from = b.from_date || b.pickup_date || b.start_date || "—";
+        const time = b.pickup_time ? ` at ${String(b.pickup_time).slice(0, 5)}` : "";
         const to = b.to_date || b.return_date || b.end_date || "—";
-        $("bDates").textContent = `${from} → ${to}`;
-        $("bTotal").textContent = b.total != null ? `AUD $${b.total}` : (b.total_amount || "—");
+        $("bPickup").textContent = `${from}${time}`;
+        $("bReturn").textContent = to;
+
+        const weekly = b.weekly_rate ?? b.weeklyRate ?? b.price;
+        const bond = b.bond ?? 200;
+        const total = b.total ?? (Number(weekly) > 0 ? Number(weekly) + Number(bond) : null);
+
+        $("bWeekly").textContent = weekly != null ? `${fmtAUD(weekly)} / week` : "—";
+        $("bBond").textContent = fmtAUD(bond);
+        $("bTotal").textContent = total != null ? fmtAUD(total) : (b.total_amount || "—");
 
         $("loading").classList.add("hidden");
         $("contractPaper").classList.remove("hidden");

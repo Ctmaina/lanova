@@ -21,9 +21,9 @@
       font-family: "Georgia", "Times New Roman", serif;
       background: var(--bg);
       color: var(--ink);
-      line-height: 1.55;
+      line-height: 1.5;
     }
-    .container { max-width: 840px; margin: 0 auto; }
+    .container { max-width: 860px; margin: 0 auto; }
     .status-card {
       background: #181b22;
       color: #f3f4f6;
@@ -36,20 +36,20 @@
     .status-card h2 { margin: 0 0 10px; color: var(--accent); }
     .paper {
       background: var(--paper);
-      padding: 48px 52px;
+      padding: 44px 48px;
       border-radius: 6px;
       box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
       border-top: 6px solid var(--accent);
     }
-    @media (max-width: 640px) { .paper { padding: 28px 20px; } }
+    @media (max-width: 640px) { .paper { padding: 24px 16px; } }
     .letterhead {
       display: flex;
       justify-content: space-between;
       align-items: flex-start;
       gap: 16px;
       border-bottom: 2px solid var(--ink);
-      padding-bottom: 18px;
-      margin-bottom: 24px;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
     }
     .letterhead h1 { margin: 0; font-size: 24px; letter-spacing: 0.04em; text-transform: uppercase; }
     .letterhead .sub { font-family: system-ui, -apple-system, sans-serif; font-size: 12px; color: var(--muted); margin-top: 4px; }
@@ -68,45 +68,55 @@
       font-weight: bold;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      margin: 16px 0 20px;
+      margin: 14px 0 18px;
     }
     h3 {
       font-family: system-ui, -apple-system, sans-serif;
       font-size: 13px;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
       color: #111827;
       margin: 22px 0 8px;
       padding-bottom: 4px;
       border-bottom: 1px solid var(--border);
     }
+    h4 {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12.5px;
+      text-transform: uppercase;
+      color: #111827;
+      margin: 16px 0 6px;
+    }
     .details-table {
       width: 100%;
       border-collapse: collapse;
-      margin: 8px 0 18px;
+      margin: 8px 0 14px;
       font-family: system-ui, -apple-system, sans-serif;
-      font-size: 13.5px;
+      font-size: 13px;
     }
     .details-table th, .details-table td {
       border: 1px solid var(--border);
-      padding: 8px 11px;
+      padding: 7px 10px;
       text-align: left;
+      vertical-align: top;
     }
-    .details-table th { background: #f8f9fb; width: 34%; color: #374151; font-weight: 600; }
+    .details-table th { background: #f8f9fb; width: 22%; color: #374151; font-weight: 600; }
     .details-table td.num, .details-table th.num { text-align: right; }
     .note {
       font-family: system-ui, -apple-system, sans-serif;
+      font-size: 12px;
+      color: #374151;
+      margin: 8px 0 14px;
+      padding: 8px 10px;
+      background: #f9fafb;
+      border-left: 3px solid var(--accent);
+    }
+    .clauses p {
       font-size: 12.5px;
-      color: #4b5563;
-      margin: 6px 0 14px;
+      margin: 4px 0;
     }
-    .terms-list {
-      padding-left: 20px;
-      margin: 10px 0 18px;
-      font-size: 13.5px;
-    }
-    .terms-list li { margin-bottom: 10px; }
-    .terms-list strong { font-family: system-ui, -apple-system, sans-serif; font-size: 12.5px; text-transform: uppercase; letter-spacing: 0.02em; }
+    .clauses p.sub { padding-left: 18px; }
+    .clauses p.sub2 { padding-left: 36px; }
     .signature-section {
       margin-top: 28px;
       padding-top: 20px;
@@ -166,99 +176,211 @@
         <div>
           <h1>Lanova Pty Ltd</h1>
           <div class="sub">
-            Vehicle Rental &amp; Fleet Services &middot; Melbourne, Victoria, Australia<br>
-            Phone: 0425 298 365 &middot; Email: lanovaptyltd@gmail.com
+            Melbourne, Victoria, Australia<br>
+            Phone: 0425 298 365<br>
+            Email: lanovaptyltd@gmail.com
           </div>
         </div>
         <div class="ref-badge" id="bRef">REF: —</div>
       </div>
 
-      <div class="doc-title">Car Rental Agreement &amp; Terms and Conditions</div>
+      <div class="doc-title">Car Rental Agreement</div>
 
-      <p style="font-size:14px;margin-top:0;">
-        This Car Rental Agreement (“Agreement”) is entered into on
-        <strong id="todayDate">—</strong> between <strong>Lanova Pty Ltd</strong> (“Rentor”) and the
-        undersigned customer (“Rentee”) listed below.
-      </p>
-
-      <h3>1. Registered Operator Details (Rentor)</h3>
+      <h3>1. The Registered Operator Details</h3>
       <table class="details-table">
-        <tr><th>Name</th><td>Lanova Pty Ltd</td></tr>
-        <tr><th>Location</th><td>Melbourne, Victoria</td></tr>
+        <tr><th>Name</th><td>LANOVA PTY LTD</td></tr>
+        <tr><th>Address</th><td>Melbourne, Victoria</td></tr>
         <tr><th>Contact</th><td>0425 298 365</td></tr>
         <tr><th>Email</th><td>lanovaptyltd@gmail.com</td></tr>
       </table>
 
-      <h3>2. Rentee Details</h3>
+      <h3>2. Rentee Details &amp; 3. Vehicle Details</h3>
       <table class="details-table">
-        <tr><th>Full Name</th><td id="bName">—</td></tr>
-        <tr><th>Address</th><td id="bAddress">—</td></tr>
-        <tr><th>Phone</th><td id="bPhone">—</td></tr>
-        <tr><th>Email Address</th><td id="bEmail">—</td></tr>
-        <tr><th>Driver Licence No.</th><td id="bDL">—</td></tr>
-        <tr><th>Licence Card No.</th><td id="bCard">—</td></tr>
+        <tr>
+          <th>Name</th><td id="bName">—</td>
+          <th>Registration</th><td id="bRego">—</td>
+        </tr>
+        <tr>
+          <th>Address</th><td id="bAddress">—</td>
+          <th>Make / Model</th><td id="bVehicle">—</td>
+        </tr>
+        <tr>
+          <th>Phone</th><td id="bPhone">—</td>
+          <th>Pickup Date &amp; Time</th><td id="bPickup">—</td>
+        </tr>
+        <tr>
+          <th>Licence No.</th><td id="bDL">—</td>
+          <th>Ending Date</th><td id="bReturn">—</td>
+        </tr>
+        <tr>
+          <th>Licence Card No.</th><td id="bCard">—</td>
+          <th>State</th><td id="bState">—</td>
+        </tr>
+        <tr>
+          <th>Email Address</th><td id="bEmail" colspan="3">—</td>
+        </tr>
       </table>
 
-      <h3>3. Vehicle Details</h3>
-      <table class="details-table">
-        <tr><th>Vehicle</th><td id="bVehicle">—</td></tr>
-        <tr><th>Registration</th><td id="bRego">—</td></tr>
-        <tr><th>Pickup Date &amp; Time</th><td id="bPickup">—</td></tr>
-        <tr><th>Initial Term End Date</th><td id="bReturn">—</td></tr>
-      </table>
-      <p class="note"><em>NOTE: The parties choose the above stated addresses as their physical addresses for service of legal proceedings.</em></p>
-
-      <h3>4. Rental Fee, Bond &amp; Schedule of Charges</h3>
-      <p style="font-size:13.5px;margin:6px 0 10px;">
-        The Rentee agrees to pay a weekly rental rate of <strong id="bWeekly">—</strong> (including GST),
-        plus a refundable security bond of <strong id="bBond">—</strong>.
-        The initial amount due upon signing is <strong id="bTotal">—</strong>.
-        All prices are inclusive of GST. Insurance covers driving within <strong>Victoria only</strong>.
-      </p>
-      <table class="details-table">
-        <thead>
-          <tr><th style="width:68%;">Charge Item</th><th class="num" style="width:32%;">Amount (AUD, incl. GST)</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>4.1 Standard Excess for Rentee</td><td class="num">$2,000.00</td></tr>
-          <tr><td>4.2 Age Excess (additional if under 25 years of age)</td><td class="num">$500.00</td></tr>
-          <tr><td>4.3 Unlisted Driver Excess (additional)</td><td class="num">$5,000.00</td></tr>
-          <tr><td>4.4 Admin Fee</td><td class="num">$165.00</td></tr>
-          <tr><td>4.5 Rego Recovery Fee (daily, if applicable)</td><td class="num">$8.80</td></tr>
-          <tr><td>4.6 Roadside Assistance (daily, if applicable)</td><td class="num">$11.00</td></tr>
-          <tr><td>4.7 Cleaning Fee (if returned excessively dirty)</td><td class="num">$110.00</td></tr>
-          <tr><td>4.8 Excess Reduction (daily, optional)</td><td class="num">$44.00</td></tr>
-          <tr><td>4.9 Traffic Fine / Toll Admin Fee (per notice)</td><td class="num">$10.00</td></tr>
-          <tr><td>4.10 Refuelling Charge (if not returned full)</td><td class="num">$20.00 + fuel/L</td></tr>
-        </tbody>
-      </table>
-
-      <h3>5. Return of Vehicle &amp; Fuel Requirement</h3>
-      <p style="font-size:13.5px;margin:6px 0 12px;">
-        The Vehicle must be returned to the agreed pickup location with a <strong>full tank of fuel</strong>.
-        Failure to return with a full tank will incur a refuelling charge of <strong>$20.00 + fuel cost per litre</strong>.
+      <p class="note">
+        <strong>NOTE:</strong> The parties choose the above stated addresses as their physical addresses at which legal proceedings may be instituted.
       </p>
 
-      <h3>Terms and Conditions of Service</h3>
-      <ol class="terms-list">
-        <li><strong>Definitions &amp; Interpretation.</strong> Headings are for convenience only. Singular includes plural and vice versa. Where a deadline falls on a Saturday, Sunday, or public holiday in Victoria, it moves to the next business day. In any conflict between words and figures, words prevail. All amounts are inclusive of GST unless stated otherwise. “Agreement” means this Car Rental Agreement between Lanova Pty Ltd (“Rentor”) and the named customer (“Rentee”). “Fair Value” means the average between trade and retail value in current Australian vehicle market guides.</li>
-        <li><strong>Duration.</strong> This Agreement commences on the Delivery Date and continues on a weekly basis until the Vehicle is returned, all amounts owed are settled, and the Rentor completes the return inspection.</li>
-        <li><strong>Ownership &amp; Use.</strong> The Rentor remains the sole owner of the Vehicle at all times. The Rentee must keep the Vehicle at the address stated in Section 2 when not in use, notify the Rentor in writing of any change of address, comply with all Victorian Road Traffic Laws, lock all doors/windows and activate the alarm/immobilizer when unattended, and keep the keys in their possession. The Rentee must <strong>not</strong>: (a) allow any unauthorised person to drive; (b) drive under the influence of alcohol, strong medication, or unlawful drugs; (c) drive recklessly, negligently, or off sealed bitumen roads; (d) modify, tamper with, or neglect the Vehicle; (e) use the Vehicle in any commercial activity without prior written consent; or (f) take the Vehicle outside Victoria without prior written consent.</li>
-        <li><strong>Vehicle Maintenance &amp; Tracking.</strong> The Rentee must maintain the Vehicle in a good, roadworthy condition and must not remove or tamper with any GPS tracker or immobilizer. Costs of fuel, oil, and everyday consumables are the Rentee’s responsibility. Scheduled servicing must be performed by a manufacturer-approved or Rentor-approved service provider. Failure to present the Vehicle for recommended servicing makes the Rentee liable for reinstatement costs plus a $500 administration fee.</li>
-        <li><strong>Distance &amp; Odometer.</strong> Kilometres are unlimited unless otherwise specified in writing. The odometer (and any fitted tracking system) is used to verify distance travelled. Any suspected odometer malfunction must be reported immediately.</li>
-        <li><strong>Collision Damage, Theft or Total Loss.</strong> Within <strong>24 hours</strong> of any accident or theft, the Rentee must notify the Rentor by phone and in writing, report the incident to Victoria Police and supply the police case number, and record the details of all parties and witnesses. The Rentee must not admit liability or settle any claim without the Rentor’s consent. Only a tow truck or repairer approved by the Rentor or its insurer may be used. If the Vehicle is written off or suffers reduced value from damage, the Rentee is responsible for the difference between Fair Value and any insurance payout, subject to applicable Excess/Waivers.</li>
-        <li><strong>Fines, Penalties &amp; Tolls.</strong> The Rentee is responsible for all road traffic fines, parking infringements, penalties, and road tolls incurred during the rental period, plus a <strong>$10.00 administration fee</strong> per fine or toll notice. Receiving 12 or more traffic fines in a 12-month period is a material breach entitling the Rentor to terminate immediately.</li>
-        <li><strong>Damage &amp; Loss Liability Waiver.</strong> Liability for accident damage or theft is limited by the applicable Excess listed in Section 4, provided the Rentee complies with this Agreement. Windscreen, glass, and tyre damage are not covered unless expressly stated in writing. If an insurance claim is declined due to the Rentee’s breach of this Agreement or policy conditions, the Rentee is liable for the full loss or damage.</li>
-        <li><strong>Return of the Vehicle &amp; Bond Refund.</strong> Upon expiry or termination, the Rentee must return the Vehicle with all keys, accessories, service/warranty books, spare wheel, jack, and tools. The Rentor will conduct a <strong>7-point return inspection</strong> (starts and drives well, no missing parts, no broken parts, spare parts present, no new scratches/dents, clean and tidy, fully fuelled). Once the Vehicle passes inspection, the Rentor will release the Vehicle back to available status, stop weekly billing, and initiate the refundable bond refund. Costs for repairs, missing items, excess cleaning, or refuelling (fair wear and tear excluded) will be deducted from the bond, with any shortfall payable by the Rentee. Late returns may incur an additional 20% late-return penalty on the applicable rental amount.</li>
-        <li><strong>Area of Use.</strong> All vehicles must remain within the <strong>State of Victoria</strong> unless prior written consent is granted. Driving outside Victoria or on unsealed roads/4WD tracks breaches this Agreement and voids all liability waivers.</li>
-        <li><strong>Indemnities.</strong> The Rentee indemnifies the Rentor against all fines, penalties, levies, and third-party claims arising from the Rentee’s use of the Vehicle where not covered by insurance.</li>
-        <li><strong>General.</strong> This Agreement is the entire agreement between the parties. Any amendment, extension, or waiver must be in writing and signed by both parties. No waiver of one breach operates as a waiver of any future breach.</li>
-        <li><strong>Governing Law &amp; Jurisdiction.</strong> This Agreement is governed by the laws of <strong>Victoria, Australia</strong>, and both parties submit to the non-exclusive jurisdiction of the courts of Victoria.</li>
-        <li><strong>Acknowledgement &amp; Electronic Execution.</strong> A payment link will be issued only upon execution of this Agreement. By signing below, the Rentee acknowledges having read and understood all Terms and Conditions and agrees that this sealed agreement and its verification code constitute a binding record.</li>
-      </ol>
+      <h3>3. Rental Fee / Cost</h3>
+      <p style="font-size:13px;margin:6px 0 10px;">
+        The Rentee hereby agrees to pay the Owner for use of the Vehicle as follows:
+        Fees: <strong id="bWeekly">—</strong> (Including GST).
+        Refundable Bond: <strong id="bBond">—</strong>.
+        Initial Total Due: <strong id="bTotal">—</strong>.
+        Fuel: Rentee shall pay/is required to pay for the use of fuel.
+        An extra amount will be added to the Excess according to age. Here is the list of charges involved in this rental agreement for the service:
+      </p>
+      <table class="details-table">
+        <tr><th style="width:70%;">3.1 Standard Excess For Rentee</th><td class="num">$2,000.00</td></tr>
+        <tr><th>3.2 Additional to 3.1 Age Excess if under 25 Years of age</th><td class="num">$500.00</td></tr>
+        <tr><th>3.3 Additional to 3.2 - Unlisted Drivers Excess</th><td class="num">$5,000.00</td></tr>
+        <tr><th>3.4 Admin Fees</th><td class="num">$165.00</td></tr>
+        <tr><th>3.5 Rego Recovery Fees Daily Charges</th><td class="num">$8.80</td></tr>
+        <tr><th>3.6 Road Side Assistance Daily Charges</th><td class="num">$11.00</td></tr>
+        <tr><th>3.7 Cleaning Fees</th><td class="num">$110.00</td></tr>
+        <tr><th>3.8 Excess Reduction Daily Charges</th><td class="num">$44.00</td></tr>
+      </table>
+      <p style="font-size:12.5px;margin:6px 0;"><strong>All Prices Are Inclusive of GST. Insurance will only cover Victoria.</strong></p>
+
+      <p class="note">
+        <strong>RENTAL PERIOD:</strong> Starting Date: <span id="pStart">—</span> &nbsp;|&nbsp; Ending Date: <span id="pEnd">—</span><br>
+        <strong>RETURN OF VEHICLE:</strong> The Rentee hereby agrees to return the above-described vehicle to the pick-up location no later than the agreed return date and time.<br>
+        <strong>NOTE: THE CAR MUST BE FULL OF FUEL ON RETURN. FAILURE TO DO SO WILL INCUR A FILLING CHARGE OF $20 + FUEL COST PER LITRE.</strong>
+      </p>
+
+      <div class="clauses">
+        <h3>Terms and Conditions of Service</h3>
+
+        <h4>1. Definitions and Interpretation:</h4>
+        <p>1.1 In this Agreement:</p>
+        <p class="sub">1.1.1 Clause headings are for the purposes of convenience and reference only and shall not be used in the interpretation of any of the provisions of this Agreement;</p>
+        <p class="sub">1.1.2 The parties shall, wherever necessary and appropriate, be referred to by their defined designations as in 1.2 below;</p>
+        <p class="sub">1.1.3 A reference to:</p>
+        <p class="sub2">1.1.3.1 one gender shall include the other gender;</p>
+        <p class="sub2">1.1.3.2 the singular shall include the plural and vice versa;</p>
+        <p class="sub2">1.1.3.3 a natural person shall include corporate or unincorporated entities and vice versa;</p>
+        <p class="sub2">1.1.3.4 all of the schedules and/or annexures are incorporated herein and shall have the same force and effect as if they were set out in the body of this Agreement;</p>
+        <p class="sub2">1.1.3.5 words and/or expressions defined in this Agreement shall bear the same meanings in any schedules and/or annexures hereto which do not contain their own defined words and/or expressions;</p>
+        <p class="sub2">1.1.3.6 where a period consisting of a number of days is prescribed, it shall be determined by excluding the first and including the last day;</p>
+        <p class="sub2">1.1.3.7 where the day upon or by which any act is required to be performed is a Saturday, Sunday, or public holiday in Victoria, the parties shall be deemed to have intended that such act be performed upon or by the first day thereafter which is not a Saturday, Sunday or a public holiday;</p>
+        <p class="sub2">1.1.3.8 where an expression has been defined (whether in 1.2 below or elsewhere in this Agreement) and such definition contains a provision conferring rights or imposing obligations on any party, effect shall be given to that provision as if it were a substantive provision contained in the body of this Agreement;</p>
+        <p class="sub2">1.1.3.9 if figures are referred to in numbers and words, the words shall prevail in the event of any conflict between the two;</p>
+        <p class="sub2">1.1.3.10 words and/or expressions defined in this Agreement shall, unless the application of such word and/or expression is specifically limited to that clause, bear the meaning so assigned to it;</p>
+        <p class="sub2">1.1.3.11 the contra proferentem rule shall not apply and accordingly, none of the provisions hereof shall be construed against or interpreted to the disadvantage of the party responsible for the drafting or preparation of such provision;</p>
+        <p class="sub2">1.1.3.12 the eiusdem generis rule shall not apply, and whenever a provision is followed by the word "including" and specific examples, such examples shall not be construed so as to limit the ambit of the provision concerned;</p>
+        <p class="sub2">1.1.3.13 a reference to any statutory enactment shall be construed as a reference to that enactment as at the signature date and as amended or re-enacted from time to time thereafter;</p>
+        <p class="sub2">1.1.3.14 unless specifically provided to the contrary, all amounts referred to in this Agreement are inclusive of GST;</p>
+        <p class="sub2">1.1.3.15 the expiration or termination of this Agreement shall not affect such of its provisions as expressly provide that they will continue to apply after such expiration or termination or which of necessity must continue to apply after such expiration or termination;</p>
+        <p class="sub2">1.1.3.16 any communication which is required to be "in writing" shall include a communication which is written or produced by any substitute for writing or which is partly written and partly so produced, and shall include printing, typewriting, electronic mail or any form of electronic communication.</p>
+
+        <p>1.2 In this Agreement, unless clearly inconsistent with or otherwise indicated by the context, with cognate expressions having corresponding meanings:</p>
+        <p class="sub">1.2.1 "Agreement" or "this Agreement" means this Vehicle Rental Agreement concluded between the Rentor and the Rentee;</p>
+        <p class="sub">1.2.2 "Base Rental" means the weekly rental payable for the use and enjoyment of the Vehicle, inclusive of limited Damage and Loss Liability Waivers, and the monthly tracker and immobilizer fee but excluding the rental payments for any Additional Rental Benefits;</p>
+        <p class="sub">1.2.3 "Delivery Date" means the date upon which the Rentee takes delivery of the Vehicle;</p>
+        <p class="sub">1.2.4 "Early Termination" means the termination of the Agreement prior to the Expiry Date;</p>
+        <p class="sub">1.2.5 "Early Termination Settlement" means the figure payable as a result of an Early Termination. In circumstances where the vehicle is damaged beyond repair, it shall be an amount equal to the difference between the net present value of the remaining rentals due plus 2% and the vehicle’s post-accident value plus 10% of the remaining rentals due as at the date of Early Termination. In all other circumstances giving rise to Early Termination, it shall be the net present value of the remaining rentals due less the trade value of the Vehicle plus 10% of the value of the remaining rentals due as at the date of Early Termination;</p>
+        <p class="sub">1.2.6 "Fair Value" means the value of the Vehicle from time to time determined by reference to the mean average between the trade value and the retail value contained in the most recent listings on popular online car sale portals;</p>
+        <p class="sub">1.2.7 "Damage and Loss Liability Waivers" means the amount by which the Rentee's liability in the case of accident damage to or loss of the vehicle through theft will be limited subject to the terms and conditions of this Agreement;</p>
+        <p class="sub">1.2.8 "Road Traffic Laws" means the road rules developed by the National Transport Commission, Victorian Government Road Laws and any supplementary or replacement legislation together with all applicable state and municipal road traffic by-laws and regulations;</p>
+        <p class="sub">1.2.9 "Vehicle" means the motor Vehicle described in Section 3 hereto;</p>
+        <p class="sub">1.2.10 "Rentor" means Lanova Pty Ltd, who rents a vehicle to a rentee;</p>
+        <p class="sub">1.2.11 "Rentee" means the person who rents a vehicle from the Rentor.</p>
+
+        <h4>2. Duration</h4>
+        <p>This Agreement shall be deemed to have commenced on the date of delivery of the Vehicle to the Rentee and shall remain in force until the Expiry Date as reflected above (continuing on a weekly basis until returned and inspection is completed).</p>
+
+        <h4>3. Ownership</h4>
+        <p>3.1 The Rentor shall at all times remain the owner of the vehicle. The Rentor may inspect the Vehicle at any reasonable time wherever it may be kept. The Rentee warrants that when it is not being used, the Vehicle shall be kept at the Rentee's address recorded in Section 2. The Rentee undertakes that in the event of a change of address, it shall forthwith notify the Rentor thereof in writing and any failure to do so shall be deemed to be a material breach of this Agreement.</p>
+        <p>3.2 The Rentee shall use and operate the Vehicle in compliance with the Road Traffic Laws;</p>
+        <p>3.3 The Rentee shall not:</p>
+        <p class="sub">3.3.1 use or permit the Vehicle to be used for any commercial enterprise or activities unless permitted to do so with the Rentor's prior written consent;</p>
+        <p class="sub">3.3.2 cause or allow the Vehicle to be neglected, abused, damaged, modified either in terms of its body or its components, tamper with, remove or replace any of the Vehicle's components, or use the Vehicle or allow it to be used for any purpose for which it is not designed or intended to be used or used in circumstances such that there may be an increased risk of danger or a loss or damage or undue wear and tear;</p>
+        <p class="sub">3.3.3 drive or allow the Vehicle to be driven recklessly and/or negligently or in contravention of any road or traffic regulations;</p>
+        <p class="sub">3.3.4 convey any materials or articles in the Vehicle which may cause damage to its upholstery or any other part of the Vehicle;</p>
+        <p class="sub">3.3.5 drive or permit any other person to drive the Vehicle whilst under the influence of alcohol, strong medication or any unlawful drugs;</p>
+        <p class="sub">3.3.6 allow the Vehicle to be in any area such as an unrest area, where there is or could be an increased risk that the Vehicle may be damaged through civil disturbance, social or economic protest or any act associated with the foregoing;</p>
+        <p class="sub">3.3.7 permit any unauthorised person to drive the Vehicle during the period of this Agreement;</p>
+        <p class="sub">3.3.8 permit the Vehicle to leave the borders of the State of Victoria without the written consent of the Rentor first having been given;</p>
+        <p class="sub">3.3.9 The Rentee shall at all times exercise due care, to the extent that the Rentee will:</p>
+        <p class="sub2">3.3.10 take all reasonable precautions to safeguard the Vehicle against any loss, harm or damage;</p>
+        <p class="sub2">3.3.11 pay all costs of fuel, oil and other consumables that may be required to keep the Vehicle in good working order;</p>
+        <p class="sub2">3.3.12 allow the Rentor and/or its servants and/or its agents all reasonable rights of access to the Vehicle and if called upon to do so, disclose to the Rentor the Vehicle's locality, kilometres on the odometer and the state of the Vehicle, at any time;</p>
+        <p class="sub">3.3.13 The Rentee shall ensure that:</p>
+        <p class="sub2">3.3.14 whenever the Vehicle is left parked or unattended, all doors and windows are locked and the alarm/immobilizer device is activated;</p>
+        <p class="sub2">3.3.15 the doors of the Vehicle are locked and the keys to the Vehicle are in the Rentee's possession.</p>
+
+        <h4>4. Vehicle Maintenance</h4>
+        <p>4.1 The Rentee shall exercise that degree of care necessary to maintain the Vehicle in a good and roadworthy condition, using the same degree of care as would ordinarily be exercised if the Vehicle belonged to the Rentee;</p>
+        <p>4.2 The Rentee shall not remove or tamper with the tracking system or immobilizer fitted to the Vehicle or render same inoperable;</p>
+        <p>4.3 The Rentee shall ensure that the Vehicle is serviced as prescribed by the manufacturer, acknowledging in this regard that all costs of service including the cost of tyres, fuel, oil and consumables are for the Rentee's account. Service and maintenance of the Vehicle must be carried out by a manufacturer approved dealer or a dealer approved by the Rentor;</p>
+        <p>4.4 All parts and accessories that are replaced or added to the Vehicle during the rental period shall become the Rentor's property and the Rentee shall not be entitled to be compensated therefor;</p>
+        <p>4.5 The Rentee shall abide by the manufacturer's specifications in regard to the Vehicle and shall not change or alter any aspect of the Vehicle without the Rentor's prior written consent to do so;</p>
+        <p>4.6 Where the Rentee fails to submit the Vehicle for its recommended service timeously and the maintenance or service plan is terminated, the Rentee shall be responsible for and shall pay to the Rentor, on demand, any cost associated with re-instating the maintenance and/or service plan together with an administration fee of $500.</p>
+
+        <h4>5. Limitation on Travel</h4>
+        <p>5.1 The maximum distance that the Rentee may travel in the Vehicle each week is unlimited kilometres ("the maximum limit");</p>
+        <p>5.2 Where the distance travelled exceeds any agreed maximum limit, the Rentee shall be liable to the Rentor for an additional $0.00 rental per kilometre for each kilometre or part thereof exceeding the maximum limit;</p>
+        <p>5.3 The odometer on the Vehicle shall be deemed to accurately record the distance travelled by the Rentee provided that where the Rentee contends that the odometer has malfunctioned, the Rentee shall be required to immediately notify the Rentor thereof. The tracking system installed in the Vehicle may be used by the Rentor to verify the distance travelled by the Rentee;</p>
+        <p>5.4 The amount owing for the distance travelled in excess of the maximum limit (if any) shall be calculated on the Expiry Date or upon Early Termination, whichever occurs first, and paid when the Vehicle is returned to the Rentor.</p>
+
+        <h4>6. Collision Damage, Theft or Total Loss</h4>
+        <p>6.1 The Rentee shall immediately, but in any event within a period of no later than 24 hours:</p>
+        <p class="sub">6.1.1 notify the Rentor by telephone and in writing of any accident in which the Vehicle has been involved or of any theft of the Vehicle;</p>
+        <p class="sub">6.1.2 report such an accident or theft to Victoria Police and immediately provide the Police case reference number to the Rentor;</p>
+        <p class="sub">6.1.3 where possible, obtain the name and address of all parties involved in the accident and any witnesses to the accident;</p>
+        <p class="sub">6.1.4 not acknowledge responsibility or liability for the accident or release any party from any potential liability, nor settle any claim or potential claim against or by any party, nor accept any disclaimed liability.</p>
+        <p>6.2 Where the Vehicle is unable to be driven after an accident, the Rentee shall permit only a tow truck authorised by the Rentor or the Rentor's insurer to remove the Vehicle;</p>
+        <p>6.3 The Rentee shall be responsible for any amount in excess of the Damage and Loss Liability Waivers as referred to in Section 3;</p>
+        <p>6.4 Any accidental damage to the Vehicle shall be repaired by a panelbeater or other appropriate service provider or technician approved by the Rentor;</p>
+        <p>6.5 Where the damage to the Vehicle is of such a nature that the cost of repair exceeds the value of the Vehicle, the Rentee shall be liable for the difference between the Fair Value of the Vehicle and the compensation paid by the Rentor's insurer for the Vehicle;</p>
+        <p>6.6 Similarly, where the damage to the Vehicle may not render the Vehicle a write-off but the Vehicle suffers damage that affects its Fair Value, the Rentee shall be responsible for the difference between the actual value of the Vehicle after the accident, as determined by an expert, and the Fair Value thereof;</p>
+        <p>6.7 Subject to the provisions of clauses 6.5 and 6.6 above, the Rentor, at its sole discretion and once the Rentor has been compensated for its loss aforementioned, may provide to the Rentee a replacement Vehicle of similar value and specifications where the Rentee's Vehicle is damaged beyond repair. The Rentee may accept the replacement Vehicle or elect to exercise the right to Early Termination of the Agreement.</p>
+
+        <h4>7. Fines and Penalties</h4>
+        <p>7.1 The Rentee shall be responsible for fines and penalties imposed for road traffic offences provided that the Rentee shall pay the fine or penalty imposed together with an administrative fee of $10 for each fine or penalty, upon demand by the Rentor;</p>
+        <p>7.2 In circumstances where the Rentee receives 12 or more traffic fines or penalties during a 12-month cycle this shall be deemed to be a material breach of the Agreement, and the Rentor shall be entitled, at its discretion, to terminate this Agreement forthwith;</p>
+        <p>7.3 The Rentee shall pay all road tolls levied, provided that where the Rentee does not pay such toll or does not subscribe for an e-toll tag, then any such tolls that become payable by the Rentor shall be paid by the Rentee together with an administration fee of $10 for each toll claim, upon demand by the Rentor.</p>
+
+        <h4>8. Damage and Loss Liability Waiver</h4>
+        <p>8.1 The Rentee's liability in the case of accident damage or loss through theft is limited by the Damage and Loss Liability Waivers and the Rentee will only be liable for the amount in excess of the Damage and Loss Liability Waivers as referred to in Section 3;</p>
+        <p>8.2 The Rentee shall provide to the Rentor all the information which might be relevant to the Damage and Loss Liability Waivers;</p>
+        <p>8.3 Where the Damage and Loss Liability Waivers do not include cover for windscreens or tyres, the Rentee shall be liable for the cost of repairing and replacing the windscreen, any other glass and the tyres fitted to the Vehicle during the term of this Agreement;</p>
+        <p>8.4 The Rentee shall be responsible for any damage or loss to the vehicle where a claim is repudiated on one or more of the general conditions or exceptions under the Rentor's Insurance Policy and where the Rentee is the cause of the repudiation.</p>
+
+        <h4>9. Return of the Vehicle</h4>
+        <p>9.1 At the conclusion of this Agreement or upon its termination for any reason, the Rentee shall return the Vehicle to the Rentor, together with the keys, accessories, instruction books (if any), the service and warranty books and the spare wheel;</p>
+        <p>9.2 The Rentor shall conduct a 7-point inspection of the Vehicle (starts and drives well, no missing parts, no broken parts, spare parts present, no new scratches or dents, clean and tidy, fully fuelled) and once satisfied that the Vehicle has been returned in good order and all keys, accessories, instruction books (if any), service and warranty books and the spare wheel have been returned, the Rentor shall return the security bond / deposit to the Rentee;</p>
+        <p>9.3 Where the Rentor is required to effect any repairs to the Vehicle or replace accessories, keys or the spare wheel, fair wear and tear excluded, this shall be for the Rentee's account and the Rentor shall request payment from the Rentee or deduct these costs from the security bond / deposit, provided that when the deposit is insufficient, these costs may be charged to the Rentee's credit card and/or bank account;</p>
+        <p>9.4 The Vehicle must be returned promptly upon the Expiry Date. Where the Vehicle is not returned on the expiry date the Rentor shall charge the Rentee the applicable rental plus an additional penalty equal to 20% of the aforesaid rental;</p>
+        <p>9.5 It is recorded that this Agreement is a rental agreement only and as such the Rentee will not assume ownership of the Vehicle upon the expiry of this Agreement nor is the Rentor under any obligation to offer the Vehicle for sale to the Rentee.</p>
+
+        <h4>10. Area of Use</h4>
+        <p>All vehicles must remain within the State of Victoria. All waivers will be void due to breach of contract should vehicles not remain in the State of Victoria. Rentor vehicles are NOT permitted on unsealed roads or four-wheel drive tracks. Our vehicles are only permitted on sealed bitumen roads.</p>
+
+        <h4>11. Indemnities</h4>
+        <p>The Rentee hereby indemnifies the Rentor and holds it harmless against:</p>
+        <p class="sub">11.1 Any road traffic fines, penalties or levies imposed by any Road Traffic or Municipal authority;</p>
+        <p class="sub">11.2 Any claims of whatsoever nature, by any third party as a result of any incident involving or which relates to the Vehicle or the Rentee's use thereof, and where such claim is not covered by the Vehicle's insurance policy.</p>
+
+        <h4>12. General</h4>
+        <p>12.1 This Agreement constitutes the whole Agreement between the parties relating to the subject matter hereof.</p>
+        <p>12.2 No amendment or consensual cancellation of this Agreement or any provision or term thereof or of any Agreement or other document issued or executed pursuant to or in terms of this Agreement and no settlement of any disputes arising under this Agreement and no extension of time, waiver or relaxation or suspension of any of the provisions or terms of this Agreement shall be binding unless recorded in a written document signed by the parties. Any such extension, waiver or relaxation or suspension which is so given or made shall be strictly construed as relating strictly to the matter in respect whereof it was made or given.</p>
+        <p>12.3 No extension of time or waiver or relaxation of any of the provisions or terms of this Agreement shall operate as an estoppel against any party in respect of its rights under this Agreement, nor shall it operate so as to preclude such party thereafter from exercising its rights strictly in accordance with this Agreement.</p>
+        <p>12.4 No party shall be bound by any express or implied term, representation, warranty, promise or the like not recorded herein, whether it induced the contract and/or whether it was negligent or not.</p>
+
+        <h4>13. Consent to Jurisdiction</h4>
+        <p>The parties hereby consent to the non-exclusive jurisdiction of Victoria in respect of any and all proceedings arising under or by virtue of this Agreement whether in respect of damages or otherwise, despite the subject matter and/or cause of action which would otherwise have been beyond such court's jurisdiction.</p>
+
+        <h4>14. Acknowledgement</h4>
+        <p>The Rentee acknowledges that they have read and understand the terms and conditions of this Agreement and have no objection thereto. Dated: <strong id="todayDate">—</strong></p>
+      </div>
 
       <div class="signature-section">
-        <div style="font-weight:600;font-size:14px;">Renter Electronic Signature</div>
+        <div style="font-weight:600;font-size:14px;">Rentee Electronic Signature</div>
         <div class="sig-box">
           <canvas id="sigPad" width="700" height="180"></canvas>
         </div>
@@ -320,6 +442,7 @@
         $("bEmail").textContent = b.email || "—";
         $("bDL").textContent = b.dl_number || b.dlNumber || "—";
         $("bCard").textContent = b.card_number || b.cardNumber || "—";
+        $("bState").textContent = b.state || "Victoria";
 
         $("bVehicle").textContent = b.car_name || b.vehicle || b.car || "—";
         $("bRego").textContent = b.rego || b.registration || "As listed at pickup";
@@ -328,12 +451,14 @@
         const to = b.to_date || b.return_date || b.end_date || "—";
         $("bPickup").textContent = `${from}${time}`;
         $("bReturn").textContent = to;
+        $("pStart").textContent = `${from}${time}`;
+        $("pEnd").textContent = to;
 
         const weekly = b.weekly_rate ?? b.weeklyRate ?? b.price;
         const bond = b.bond ?? 200;
         const total = b.total ?? (Number(weekly) > 0 ? Number(weekly) + Number(bond) : null);
 
-        $("bWeekly").textContent = weekly != null ? `${fmtAUD(weekly)} / week` : "—";
+        $("bWeekly").textContent = weekly != null ? `${fmtAUD(weekly)} per week` : "—";
         $("bBond").textContent = fmtAUD(bond);
         $("bTotal").textContent = total != null ? fmtAUD(total) : (b.total_amount || "—");
 

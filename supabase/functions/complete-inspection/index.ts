@@ -48,6 +48,7 @@ Deno.serve(async (req) => {
 
     if (findErr || !b) return json({ error: "Booking not found." }, 404);
 
+    const bondAmount = Number(b.bond || 200);
     let refundId: string | null = b.bond_refund_id || null;
     let subscriptionCancelled = false;
 
@@ -62,21 +63,29 @@ Deno.serve(async (req) => {
       if (b.bond_payment_intent_id && !refundId) {
         const refund = await stripe.refunds.create({
           payment_intent: b.bond_payment_intent_id,
-          amount: Math.round(Number(b.bond || 200) * 100),
+          amount: Math.round(bondAmount * 100),
           reason: "requested_by_customer",
         });
         refundId = refund.id;
       }
     }
 
+    const nowIso = new Date().toISOString();
     const { error: updErr } = await sb
       .from("bookings")
       .update({
         status: passed ? "completed" : "inspection_failed",
+        inspection_status: passed ? "passed" : "failed",
         inspection_data: checks,
         inspection_notes: notes || "",
-        inspected_at: new Date().toISOString(),
-        ...(refundId ? { bond_refund_id: refundId, bond_refunded_at: new Date().toISOString() } : {}),
+        inspected_at: nowIso,
+        ...(passed
+          ? {
+              bond_refunded_amount: bondAmount,
+              bond_refunded_at: nowIso,
+              ...(refundId ? { bond_refund_id: refundId } : {}),
+            }
+          : {}),
       })
       .eq("id", b.id);
 
@@ -86,6 +95,7 @@ Deno.serve(async (req) => {
       ok: true,
       status: passed ? "completed" : "inspection_failed",
       refund_id: refundId,
+      bond_refunded_amount: passed ? bondAmount : 0,
       subscription_cancelled: subscriptionCancelled,
     });
   } catch (err) {

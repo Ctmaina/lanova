@@ -287,10 +287,9 @@ function bkRow(b,hist){
     ?`Paid: <b>${fmt(paidAmt)}</b>${refundAmt>0?` · Refunded: ${fmt(refundAmt)} · Net: <b>${fmt(netAmt)}</b>`:''}`
     :`Est: <b>${fmt(estAmt)}</b>`;
   const canInspect=!enq&&!isSale&&['approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented','inspection_failed'].includes(sRaw);
-  const canRefund=!enq&&!isSale&&['paid','paid_confirmed','confirmed','rented','completed'].includes(sRaw)&&(Number(b.bond||0)>refundAmt);
   const btn=hist
-    ? `${canRefund?`<button class="btn warn" data-b="refund" data-id="${esc(b.id)}">Refund bond</button> `:''}<button class="btn line" data-b="del" data-id="${esc(b.id)}">${bkArm===b.id?'Click again to delete':'Delete'}</button>`
-    : `${sRaw==='pending'&&!enq&&!isSale?`<button class="btn" data-b="approve" data-id="${esc(b.id)}">Approve &amp; send contract</button>`:''} ${canInspect?`<a class="btn line" href="inspection.html?ref=${encodeURIComponent(b.ref)}" target="_blank" rel="noopener">Return inspection</a>`:''} ${canRefund?`<button class="btn warn" data-b="refund" data-id="${esc(b.id)}">Refund bond</button>`:''} <button class="btn line" data-b="done" data-id="${esc(b.id)}">${enq?'Mark handled':'Mark completed'}</button> <button class="btn line" data-b="cancel" data-id="${esc(b.id)}">${enq?'Dismiss':'Reject / cancel'}</button>`;
+    ? `<button class="btn line" data-b="del" data-id="${esc(b.id)}">${bkArm===b.id?'Click again to delete':'Delete'}</button>`
+    : `${sRaw==='pending'&&!enq&&!isSale?`<button class="btn" data-b="approve" data-id="${esc(b.id)}">Approve &amp; send contract</button>`:''} ${canInspect?`<a class="btn line" href="inspection.html?ref=${encodeURIComponent(b.ref)}" target="_blank" rel="noopener">Return inspection</a>`:''} <button class="btn line" data-b="done" data-id="${esc(b.id)}">${enq?'Mark handled':'Mark completed'}</button> <button class="btn line" data-b="cancel" data-id="${esc(b.id)}">${enq?'Dismiss':'Reject / cancel'}</button>`;
   return `<div class="row"><span><b>${esc(b.ref)}</b> · ${esc(b.car)} · <span class="sbadge ${badge.cls}">${badge.label}</span> <small>${det}</small></span><span>${esc(b.name)}${b.phone?` · <a href="tel:${esc(String(b.phone).replace(/\D/g,''))}">${esc(b.phone)}</a>`:''}${b.email?' · '+esc(b.email):''}${b.street?' · '+esc([b.street,b.suburb,b.state,b.postcode].filter(Boolean).join(', ')):''}${b.dlNumber?' · DL: '+esc(b.dlNumber):''}${b.cardNumber?' · Licence Card: '+esc(b.cardNumber):''} · ${moneyLabel} ${b.licencePath?`<button class="btn line" data-b="licence" data-id="${esc(b.id)}">View licence</button>`:''} ${btn}</span></div>`;
 }
 
@@ -378,16 +377,6 @@ function initAdmin(){
         if(cid)TAKEN.add(String(cid));
         render();
         window._reload_bookings&&window._reload_bookings();
-        await loadTaken();
-      }
-      else if(a==='refund'){
-        const item=BK.find(x=>x.id===id);
-        if(!item)return;
-        const bondAmt=Number(item.bond||200);
-        const input=prompt(`Enter bond refund amount for ${item.ref} (${CFG.currency||'AUD'}):`,String(bondAmt));
-        if(input===null)return;
-        const amt=Math.max(0,Number(input)||0);
-        await DB.doc('bookings/'+id).update({bond_refunded_amount:amt,bond_refunded_at:new Date().toISOString()});
         await loadTaken();
       }
       else if(a==='done'||a==='cancel'){await DB.doc('bookings/'+id).update({status:a==='done'?'completed':'cancelled'});await loadTaken()}

@@ -157,22 +157,34 @@ async function finishInspection(passed) {
       throw new Error(data.error || `Request failed (${res.status})`);
     }
 
-    // Keep inspection_status in sync for the Admin Dashboard bond-refund lock
-    await sb
+    // Keep inspection_status and bond refund fields in sync with Admin Dashboard
+    const updates = {
+      inspection_status: passed ? 'passed' : 'failed',
+      status: passed ? 'completed' : 'inspection_failed',
+    };
+    if (passed) {
+      updates.bond_refunded_amount = 200;
+      updates.bond_refunded_at = new Date().toISOString();
+    }
+    const { error: updErr } = await sb
       .from('bookings')
-      .update({
-        inspection_status: passed ? 'passed' : 'failed',
-        status: passed ? 'completed' : 'inspection_failed',
-      })
+      .update(updates)
       .eq('ref', ref);
+
+    if (updErr) {
+      throw new Error(updErr.message || 'Inspection saved, but failed to update booking status.');
+    }
 
     if (passed) {
       const extras = [];
       if (data.subscription_cancelled) extras.push('weekly billing stopped');
-      if (data.refund_id) extras.push(`$200 bond refund issued (${data.refund_id})`);
-      const suffix = extras.length ? ` (${extras.join(', ')}).` : '.';
+      if (data.refund_id) {
+        extras.push(`$200 bond refund issued (${data.refund_id})`);
+      } else {
+        extras.push('$200 bond marked refunded');
+      }
       msg.style.color = '#16a34a';
-      msg.textContent = `Inspection passed! Vehicle is now Available again${suffix}`;
+      msg.textContent = `Inspection passed! Vehicle is now Available again (${extras.join(', ')}).`;
     } else {
       msg.style.color = '#d97706';
       msg.textContent = 'Issues recorded. Vehicle remains held and bond is on hold.';

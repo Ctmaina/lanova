@@ -67,6 +67,43 @@ serve(async (req) => {
       throw new Error(`Contract already processed (status: ${b.status})`);
     }
 
+    // Block approval if another booking for this vehicle is already active
+    const activeStatuses = [
+      "approved",
+      "contract_sent",
+      "signed",
+      "contract_signed",
+      "payment_link_sent",
+      "paid",
+      "paid_confirmed",
+      "confirmed",
+      "rented",
+      "inspection_failed",
+    ];
+
+    let conflictQuery = supabase
+      .from("bookings")
+      .select("ref, status")
+      .neq("id", bookingId)
+      .in("status", activeStatuses)
+      .eq("kind", "booking");
+
+    if (b.car_id) {
+      conflictQuery = conflictQuery.eq("car_id", b.car_id);
+    } else if (b.car_name) {
+      conflictQuery = conflictQuery.eq("car_name", b.car_name);
+    }
+
+    const { data: conflicts, error: conflictErr } = await conflictQuery.limit(1);
+    if (conflictErr) {
+      throw new Error(`Could not check vehicle availability: ${conflictErr.message}`);
+    }
+    if (conflicts && conflicts.length > 0) {
+      throw new Error(
+        `Cannot approve: ${b.car_name || "This vehicle"} already has an active booking (${conflicts[0].ref}, status: ${conflicts[0].status}).`
+      );
+    }
+
     // 3. Create unguessable token with 48-hour expiry
     const signToken = crypto.randomUUID().replace(/-/g, "") + crypto.randomUUID().replace(/-/g, "");
     const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();

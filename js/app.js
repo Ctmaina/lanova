@@ -45,7 +45,7 @@ async function loadTaken(){
         }
       }
       const snap=await DB.collection('bookings').get();
-      const active=new Set(['approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented','inspection_failed']);
+      const active=new Set(['pending','approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented','inspection_failed']);
       snap.docs.forEach(d=>{
         const row=d.data()||{};
         const items=row.carId||row.car_id||row.status?[row]:Object.values(row);
@@ -384,8 +384,9 @@ function initAdmin(){
       else if(a==='clear'){if(bkArm==='all'){bkArm=null;for(const x of BK.filter(x=>x.status!=='confirmed'))await DB.doc('bookings/'+x.id).delete()}else{bkArm='all';bkDraw()}}
     }catch(err){
       console.error('Booking action error:',err);
-      if(a==='approve'){b.disabled=false;b.textContent='Approve & send contract'}
-      $('#aerr').textContent=err&&err.message?err.message:'That change did not save. Try again.';
+      const msg=err&&err.message?err.message:'That change did not save. Try again.';
+      if(a==='approve'){b.disabled=false;b.textContent='Approve & send contract';alert(msg);}
+      if($('#aerr'))$('#aerr').textContent=msg;
     }
   };
   $('#blist').addEventListener('click',handleBookingClick);
@@ -624,7 +625,7 @@ function printReport(rows){
 window.admDashboardUpdate=function(){
   if(!ADMIN||!$('#kpiRev'))return;
   const revStatuses=new Set(['paid','paid_confirmed','confirmed','rented','completed']);
-  const activeStatuses=new Set(['approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented','inspection_failed']);
+  const activeStatuses=new Set(['pending','approved','contract_sent','signed','contract_signed','payment_link_sent','paid','paid_confirmed','confirmed','rented','inspection_failed']);
 
   const rentRev=BK.filter(b=>String(b.kind||'booking').toLowerCase()==='booking').reduce((s,b)=>s+netEarnedAmount(b,revStatuses),0);
   const saleRows=BK.filter(b=>String(b.kind||'').toLowerCase()==='sale'&&revStatuses.has(String(b.status||'').toLowerCase()));

@@ -294,7 +294,7 @@ async function generateContractPdfBase64(
     ["Vehicle:", carName.slice(0, 30)],
     ["Registration:", rego.slice(0, 30)],
     ["Pickup:", `${fromDate}${pickupTime}`],
-    ["Ending Date:", toDate],
+    ["Next Billing:", toDate],
     ["State:", state],
     ["Initial Total:", total],
   ];
@@ -336,8 +336,8 @@ async function generateContractPdfBase64(
   }
   y -= 6;
   drawClause("All Prices Are Inclusive of GST. Insurance will only cover Victoria.");
-  drawClause(`RENTAL PERIOD: Starting Date: ${fromDate}${pickupTime}  |  Ending Date: ${toDate}`);
-  drawClause("RETURN OF VEHICLE: The Rentee hereby agrees to return the above-described vehicle to the pick-up location no later than the agreed return date and time.");
+  drawClause(`RENTAL PERIOD: Starting Date: ${fromDate}${pickupTime}  |  Initial Term End / Next Billing Date: ${toDate}`);
+  drawClause("RETURN OF VEHICLE: This is an ongoing weekly rental that renews every 7 days until the Rentee returns the vehicle to the pick-up location and it passes return inspection.");
   drawClause("NOTE: THE CAR MUST BE FULL OF FUEL ON RETURN. FAILURE TO DO SO WILL INCUR A FILLING CHARGE OF $20 + FUEL COST PER LITRE.");
   y -= 6;
 

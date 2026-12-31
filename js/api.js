@@ -139,14 +139,21 @@ const api={
       .gt('to_date',from);
     return (rows||[]).map(r=>String(r.car_id)).filter(Boolean);
   },
-  sendContract:async(bookingId)=>{
-    const {data,error}=await sb.functions.invoke('send-contract',{body:{bookingId}});
-    if(error){
-      let msg=error.message||'Failed to send contract.';
-      try{
-        const body=await error.context?.json?.();
-        if(body&&body.error)msg=body.error;
-      }catch(_){}
+  sendContract: async (bookingId) => {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session?.access_token) {
+      throw new Error("You are not signed in. Please log out and sign back in.");
+    }
+    const { data, error } = await sb.functions.invoke('send-contract', {
+      body: { bookingId },
+      headers: { Authorization: `Bearer ${session.access_token}` }
+    });
+    if (error) {
+      let msg = error.message || 'Failed to send contract.';
+      try {
+        const body = await error.context?.json?.();
+        if (body && body.error) msg = body.error;
+      } catch (_) {}
       throw new Error(msg);
     }
     return data;

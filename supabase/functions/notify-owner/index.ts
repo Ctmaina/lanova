@@ -2,9 +2,19 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
 const ALERT_EMAIL = Deno.env.get("ALERT_EMAIL") ?? "mainactm08@gmail.com";
-const ADMIN_URL = Deno.env.get("ADMIN_URL") ?? "https://ctmaina.github.io/lanova/#admin";
+const ADMIN_URL = Deno.env.get("ADMIN_URL") ?? "https://ctmaina.github.io/lanova/#owner";
+const WEBHOOK_SECRET = Deno.env.get("WEBHOOK_SECRET") ?? "";
 
 serve(async (req) => {
+  // Verify the shared webhook secret
+  const incomingSecret = req.headers.get("x-webhook-secret");
+  if (!WEBHOOK_SECRET || incomingSecret !== WEBHOOK_SECRET) {
+    return new Response(JSON.stringify({ error: "Unauthorized" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" },
+    });
+  }
+
   try {
     const payload = await req.json();
     const b = payload.record ?? payload;
@@ -17,7 +27,7 @@ serve(async (req) => {
     const pickup = b.from_date ?? b.pickup_date ?? "TBC";
 
     const html = `
-      <div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#0E1114;color:#F2F4F5;border-radius:12px;">
+      <div style="font-family:Montserrat,Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#0E1114;color:#F2F4F5;border-radius:12px;">
         <h2 style="margin:0 0 12px;color:#E8B13A;">New Pending Booking Request</h2>
         <p style="margin:0 0 16px;color:#9AA5AD;">A customer has submitted a booking request and is waiting for your review and contract.</p>
         <table style="width:100%;border-collapse:collapse;margin-bottom:22px;font-size:14px;">

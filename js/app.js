@@ -710,3 +710,32 @@ $('#quickReportBtn')?.addEventListener('click',()=>{admSwitchTab('reports');down
 $('#bkKind')?.addEventListener('change',bkDraw);
 $('#bkSearch')?.addEventListener('input',bkDraw);
 $('#bkFilter')?.addEventListener('change',bkDraw);
+
+// ---- Stripe Payment Return Modals (?paid=REF / ?cancelled=REF) ----
+(function checkStripeReturn(){
+  const params=new URLSearchParams(location.search);
+  const paidRef=params.get('paid');
+  const cancelledRef=params.get('cancelled');
+  if(!paidRef&&!cancelledRef)return;
+
+  if(paidRef){
+    $('#sheet').innerHTML=`<h2 id="mt" style="color:var(--ok)">Payment received — thank you!</h2>
+    <div class="ref">${esc(paidRef)}</div>
+    <p>Your booking with <strong>Lanova Pty Ltd</strong> is confirmed.</p>
+    <div class="rows">
+      <div><span>Status</span><span style="color:var(--ok);font-weight:700">Paid / Confirmed</span></div>
+      <div><span>Pickup location</span><span>24 Central Road, Hampton Park</span></div>
+      <div><span>Questions?</span><span>${esc(CFG.phoneDisplay||'0425 298 365')}</span></div>
+    </div>
+    <p class="specs">We have received your payment and will be in touch shortly with any pickup details.</p>
+    <div class="actions"><a class="btn line" target="_blank" rel="noopener" href="${waLink(`Hi Lanova, I just completed payment for booking ${paidRef}.`)}">WhatsApp us</a><button class="btn" id="closeStripeModal" type="button">Back to home</button></div>`;
+  }else{
+    $('#sheet').innerHTML=`<h2 id="mt" style="color:var(--warn)">Payment not completed</h2>
+    <p>Your checkout for reference <strong>${esc(cancelledRef)}</strong> was cancelled. No payment has been taken.</p>
+    <p class="specs">If you ran into an issue or want to finish your booking, please reach out to us and we’ll be happy to help.</p>
+    <div class="actions"><a class="btn line" target="_blank" rel="noopener" href="${waLink(`Hi Lanova, I need help completing payment for booking ${cancelledRef}.`)}">WhatsApp us</a><button class="btn" id="closeStripeModal" type="button">Back to home</button></div>`;
+  }
+  $('#modal').classList.add('open');
+  $('#closeStripeModal').onclick=close;
+  history.replaceState(null,'',location.pathname+location.hash);
+})();

@@ -1,70 +1,92 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+// Alerts the owner when a booking or enquiry is saved (Supabase Database Webhook on INSERT into public.bookings).
+// NOTIFY_CHANNEL=whatsapp (WhatsApp Business Platform / Cloud API, template message) or sms (Twilio or Africa's Talking).
 
-const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
-const OWNER_EMAIL = Deno.env.get("OWNER_EMAIL") ?? "lanovaptyltd@gmail.com";
-const ADMIN_URL = Deno.env.get("ADMIN_URL") ?? "https://ctmaina.github.io/lanova/#admin";
-const WEBHOOK_SECRET = Deno.env.get("WEBHOOK_SECRET") ?? "";
+const env = (k: string) => Deno.env.get(k) ?? "";
+const money = (n: unknown) =>
+  new Intl.NumberFormat(env("LOCALE") || "en-US", { style: "currency", currency: env("CURRENCY") || "USD", maximumFractionDigits: 0 }).format(Number(n || 0));
+const clean = (s: unknown) => String(s ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
 
-serve(async (req) => {
-  // Optional security check: only runs if you set WEBHOOK_SECRET
-  if (WEBHOOK_SECRET && req.headers.get("x-webhook-secret") !== WEBHOOK_SECRET) {
+// Numbers starting with + are kept. Others get DEFAULT_COUNTRY_CODE (e.g. 61 or 1) and lose a leading 0.
+function e164(raw: string): string {
+  const t = raw.trim(), d = t.replace(/\D/g, "");
+  if (t.startsWith("+")) return "+" + d;
+  if (t.startsWith("00")) return "+" + d.slice(2);
+  return "+" + env("DEFAULT_COUNTRY_CODE").replace(/\D/g, "") + d.replace(/^0+/, "");
+}
+
+// WhatsApp message to the owner. Business-initiated messages must use an approved template,
+// so the whole alert is sent as the single variable {{1}} of that template.
+async function whatsapp(to: string, text: string) {
+  const res = await fetch(`https://graph.facebook.com/${env("WA_API_VERSION") || "v23.0"}/${env("WA_PHONE_NUMBER_ID")}/messages`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${env("WA_TOKEN")}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      messaging_product: "whatsapp",
+      to: e164(to).replace("+", ""),
+      type: "template",
+      template: {
+        name: env("WA_TEMPLATE"),
+        language: { code: env("WA_TEMPLATE_LANG") || "en" },
+        components: [{ type: "body", parameters: [{ type: "text", text: text.slice(0, 900) }] }],
+      },
+    }),
+  });
+  if (!res.ok) throw new Error("WhatsApp failed " + res.status + " " + await res.text());
+}
+
+async function sms(to: string, message: string) {
+  const number = e164(to);
+  let res: Response;
+  if (env("SMS_PROVIDER") === "africastalking") {
+    const host = env("AT_SANDBOX") === "true" ? "api.sandbox.africastalking.com" : "api.africastalking.com";
+    const body = new URLSearchParams({ username: env("AT_USERNAME"), to: number, message });
+    if (env("AT_SENDER")) body.set("from", env("AT_SENDER"));
+    res = await fetch(`https://${host}/version1/messaging`, {
+      method: "POST",
+      headers: { apiKey: env("AT_API_KEY"), Accept: "application/json", "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+  } else {
+    const sid = env("TWILIO_SID");
+    const body = new URLSearchParams({ To: number, Body: message });
+    if (env("TWILIO_MESSAGING_SERVICE")) body.set("MessagingServiceSid", env("TWILIO_MESSAGING_SERVICE"));
+    else body.set("From", env("TWILIO_FROM"));
+    res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+      method: "POST",
+      headers: { Authorization: "Basic " + btoa(`${sid}:${env("TWILIO_TOKEN")}`), "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+  }
+  if (!res.ok) console.error("SMS failed", res.status, await res.text());
+}
+
+Deno.serve(async (req) => {
+  if (!env("WEBHOOK_SECRET") || req.headers.get("x-webhook-secret") !== env("WEBHOOK_SECRET")) {
     return new Response("Unauthorized", { status: 401 });
   }
+  const { type, record: r } = await req.json();
+  if (type !== "INSERT" || !r) return new Response("ignored");
+
+  const alert = r.kind === "enquiry"
+    ? `Enquiry ${r.ref}: ${clean(r.car_name)} (${money(r.price)}). ${clean(r.name)}, ${clean(r.phone)}. ${clean(r.msg)}`
+    : `New booking request ${r.ref}: ${clean(r.car_name)}, ${r.from_date} to ${r.to_date} (${r.days} days; estimated ${money(r.total)} incl. refundable bond). ${clean(r.name)}, ${clean(r.phone)}. Owner approval required.`;
 
   try {
-    const payload = await req.json();
-    const b = payload.record ?? payload;
-
-    const ref = b.ref ?? b.reference ?? "New Booking";
-    const customer = b.name ?? b.customer_name ?? b.full_name ?? "Customer";
-    const email = b.email ?? "N/A";
-    const phone = b.phone ?? "N/A";
-    const vehicle = b.car_name ?? b.vehicle ?? b.car_id ?? "Vehicle";
-    const pickup = b.from_date ?? b.pickup_date ?? "TBC";
-
-    const html = `
-      <div style="font-family:Inter,Arial,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#0E1114;color:#F2F4F5;border-radius:12px;">
-        <h2 style="margin:0 0 12px;color:#E8B13A;">New Pending Booking Request</h2>
-        <p style="margin:0 0 16px;color:#9AA5AD;">A customer has submitted a booking request and is waiting for your review and contract.</p>
-        <table style="width:100%;border-collapse:collapse;margin-bottom:22px;font-size:14px;">
-          <tr><td style="padding:6px 0;color:#9AA5AD;">Reference</td><td style="padding:6px 0;font-weight:700;">${ref}</td></tr>
-          <tr><td style="padding:6px 0;color:#9AA5AD;">Customer</td><td style="padding:6px 0;">${customer}</td></tr>
-          <tr><td style="padding:6px 0;color:#9AA5AD;">Email / Phone</td><td style="padding:6px 0;">${email} · ${phone}</td></tr>
-          <tr><td style="padding:6px 0;color:#9AA5AD;">Vehicle</td><td style="padding:6px 0;">${vehicle}</td></tr>
-          <tr><td style="padding:6px 0;color:#9AA5AD;">Pickup Date</td><td style="padding:6px 0;">${pickup}</td></tr>
-        </table>
-        <a href="${ADMIN_URL}" style="display:inline-block;background:#E8B13A;color:#14110A;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:8px;">
-          Open Admin Panel &amp; Approve
-        </a>
-        <p style="margin:18px 0 0;font-size:12px;color:#9AA5AD;">
-          Or copy this link: <a href="${ADMIN_URL}" style="color:#E8B13A;">${ADMIN_URL}</a>
-        </p>
-      </div>
-    `;
-
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${RESEND_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        from: "Lanova Bookings <onboarding@resend.dev>",
-        to: [OWNER_EMAIL],
-        subject: `New Pending Booking: ${ref} (${vehicle})`,
-        html,
-      }),
-    });
-
-    const data = await res.json();
-    if (!res.ok) {
-      return new Response(JSON.stringify({ error: data }), { status: res.status });
+    if ((env("NOTIFY_CHANNEL") || "sms") === "whatsapp") {
+      try {
+        await whatsapp(env("OWNER_PHONE"), alert);
+      } catch (e) {
+        console.error(e);
+        if (env("SMS_FALLBACK") === "true") await sms(env("OWNER_PHONE"), "New " + alert);
+      }
+    } else {
+      await sms(env("OWNER_PHONE"), "New " + alert);
     }
-
-    return new Response(JSON.stringify({ ok: true, id: data.id }), {
-      headers: { "Content-Type": "application/json" },
-    });
-  } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), { status: 500 });
+    if (env("CUSTOMER_SMS") === "true" && r.kind === "booking") {
+      await sms(r.phone, `Hi ${clean(r.name)}, we received your booking request ${r.ref} for the ${clean(r.car_name)} (${r.from_date} to ${r.to_date}). It is pending owner review and is not yet confirmed. LANOVA will contact you with next steps.`);
+    }
+  } catch (e) {
+    console.error("notify error", e);
   }
+  return new Response("ok");
 });

@@ -1,15 +1,10 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 
 const RESEND_API_KEY = Deno.env.get("RESEND_API_KEY") ?? "";
-const OWNER_EMAIL = Deno.env.get("OWNER_EMAIL") ?? "lanovaptyltd@gmail.com";
+const ALERT_EMAIL = Deno.env.get("ALERT_EMAIL") ?? "mainactm08@gmail.com";
 const ADMIN_URL = Deno.env.get("ADMIN_URL") ?? "https://ctmaina.github.io/lanova/#admin";
-const WEBHOOK_SECRET = Deno.env.get("WEBHOOK_SECRET") ?? "";
 
 serve(async (req) => {
-  if (WEBHOOK_SECRET && req.headers.get("x-webhook-secret") !== WEBHOOK_SECRET) {
-    return new Response("Unauthorized", { status: 401 });
-  }
-
   try {
     const payload = await req.json();
     const b = payload.record ?? payload;
@@ -49,7 +44,7 @@ serve(async (req) => {
       },
       body: JSON.stringify({
         from: "Lanova Bookings <onboarding@resend.dev>",
-        to: [OWNER_EMAIL],
+        to: [ALERT_EMAIL],
         subject: `New Pending Booking: ${ref} (${vehicle})`,
         html,
       }),

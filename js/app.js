@@ -719,7 +719,7 @@ $('#bkFilter')?.addEventListener('change',bkDraw);
   if(!paidRef&&!cancelledRef)return;
 
   if(paidRef){
-    $('#sheet').innerHTML=`<h2 id="mt" style="color:var(--ok)">Payment received — thank you!</h2>
+    $('#sheet').innerHTML=`<h2 id="mt" style="color:var(--ok)">Payment received... Thank you!</h2>
     <div class="ref">${esc(paidRef)}</div>
     <p>Your booking with <strong>Lanova Pty Ltd</strong> is confirmed.</p>
     <div class="rows">

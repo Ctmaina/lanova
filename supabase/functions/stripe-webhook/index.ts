@@ -1,10 +1,8 @@
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import Stripe from "https://esm.sh/stripe@14.21.0?target=deno";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import Stripe from "npm:stripe@17.7.0";
 
 const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!, {
-  apiVersion: "2023-10-16",
-  httpClient: Stripe.createFetchHttpClient(),
+  apiVersion: "2024-12-18.acacia",
 });
 
 const supabase = createClient(
@@ -12,7 +10,7 @@ const supabase = createClient(
   Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
 );
 
-serve(async (req) => {
+Deno.serve(async (req) => {
   const sig = req.headers.get("stripe-signature");
   const webhookSecret = Deno.env.get("STRIPE_WEBHOOK_SECRET")!;
   if (!sig) return new Response("Missing signature", { status: 400 });
@@ -36,12 +34,18 @@ serve(async (req) => {
     const amountPaid = session.amount_total ? session.amount_total / 100 : null;
 
     if ((bookingId || ref) && session.payment_status === "paid") {
+      // Save subscription ID so complete-inspection can cancel weekly billing
+      const subscriptionId: string | null =
+        typeof session.subscription === "string"
+          ? session.subscription
+          : session.subscription?.id ?? null;
+
       let paymentIntentId: string | null =
         typeof session.payment_intent === "string"
           ? session.payment_intent
           : session.payment_intent?.id ?? null;
 
-      // In subscription mode, payment_intent lives on the invoice
+      // In subscription mode, payment_intent lives on the first invoice
       if (!paymentIntentId && session.invoice) {
         const invoiceId =
           typeof session.invoice === "string"
@@ -63,7 +67,9 @@ serve(async (req) => {
         amount_paid: amountPaid,
         paid_at: new Date().toISOString(),
         stripe_session_id: session.id,
+        stripe_subscription_id: subscriptionId,
         stripe_payment_intent_id: paymentIntentId,
+        bond_payment_intent_id: paymentIntentId,
       });
 
       const { error } = bookingId
@@ -71,6 +77,7 @@ serve(async (req) => {
         : await query.eq("ref", ref);
 
       if (error) {
+        console.error("DB Error:", error.message);
         return new Response(`DB Error: ${error.message}`, { status: 500 });
       }
     }
@@ -94,6 +101,7 @@ serve(async (req) => {
         .eq("stripe_payment_intent_id", paymentIntentId);
 
       if (error) {
+        console.error("DB Error:", error.message);
         return new Response(`DB Error: ${error.message}`, { status: 500 });
       }
     }
